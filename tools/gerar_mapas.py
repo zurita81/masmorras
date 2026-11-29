@@ -6,7 +6,7 @@ numa sala com inimigos, as portas fecham até todos serem derrotados (estilo Sou
 Legenda dos mapas:
   #  parede            t  parede com tocha        o  pilar
   .  chão              P  início do jogador       D  porta (fecha durante a luta)
-  X  portal de saída (2x2)                         h  coração no chão
+  M  mercador   X  portal de saída (2x2)                         h  coração no chão
   s  esqueleto   b  morcego   g  fantasma   c  cultista   a  armadura maldita   R  chefe
 
 Uso:  python tools/gerar_mapas.py
@@ -19,8 +19,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = os.path.join(RAIZ, "assets", "niveis")
 
 
-def sala(x, y, w, h, inimigos=None, pilares=(), itens="", inicio=False, portal=False, chefe=None):
-    return dict(x=x, y=y, w=w, h=h, inimigos=inimigos or {}, pilares=pilares, itens=itens,
+def sala(x, y, w, h, inimigos=None, pilares=(), itens="", inicio=False, portal=False, chefe=None, mercador=None):
+    return dict(mercador=mercador, x=x, y=y, w=w, h=h, inimigos=inimigos or {}, pilares=pilares, itens=itens,
                 inicio=inicio, portal=portal, chefe=chefe)
 
 
@@ -37,7 +37,7 @@ FASES = {
     "1-2": dict(
         titulo="Catacumbas", largura=100, altura=48, seed=22,
         salas=[
-            sala(3, 4, 12, 10, inicio=True),
+            sala(3, 4, 12, 10, inicio=True, mercador=(8, 4)),
             sala(22, 3, 17, 13, {"s": 3, "b": 2}, pilares=[(5, 4), (11, 4), (5, 8), (11, 8)]),
             sala(48, 6, 17, 14, {"g": 2, "s": 2}, pilares=[(8, 4), (8, 9)]),
             sala(48, 28, 17, 12, {"c": 2, "g": 1, "b": 2}, itens="h", pilares=[(4, 5), (12, 5)]),
@@ -48,7 +48,7 @@ FASES = {
     "1-3": dict(
         titulo="Salão das Armaduras", largura=124, altura=38, seed=33,
         salas=[
-            sala(3, 14, 12, 10, inicio=True),
+            sala(3, 14, 12, 10, inicio=True, mercador=(8, 4)),
             sala(22, 11, 17, 14, {"a": 1, "s": 2}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
             sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h"),
             sala(72, 10, 19, 16, {"a": 2, "c": 1, "g": 1},
@@ -62,7 +62,7 @@ FASES = {
         salas=[
             sala(3, 12, 11, 10, inicio=True),
             sala(21, 9, 17, 15, {"s": 3, "c": 2, "a": 1}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
-            sala(45, 11, 12, 11, itens="hh"),
+            sala(45, 11, 12, 11, itens="hh", mercador=(6, 3)),
             sala(64, 3, 39, 26, pilares=[(7, 6), (7, 19), (31, 6), (31, 19), (19, 5), (19, 20)],
                  chefe=(27, 13), portal=True),
         ],
@@ -126,6 +126,8 @@ def gerar(nome, cfg):
                   if g[y][x] == "." and not perto_porta(x, y, 5)]
         if s["inicio"]:
             g[s["y"] + s["h"] // 2][s["x"] + 3] = "P"
+        if s["mercador"]:
+            g[s["y"] + s["mercador"][1]][s["x"] + s["mercador"][0]] = "M"
         escolhidos = []
 
         def sorteia(letra):

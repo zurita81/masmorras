@@ -160,11 +160,123 @@ def chefe():
     return (quadrada(f, 0.3) * 0.7 + passa_baixa(ruido(n), 0.12) * 0.7) * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.5
 
 
+# ---------------- sons por personagem ----------------
+def _grito(f0, f1, dur, duty=0.35, ruidoso=0.25):
+    n = int(TAXA * dur)
+    f = varredura(f0, f1, dur)
+    f = f * (1 + 0.03 * np.sin(2 * np.pi * 28 * tempo(dur)))
+    return (quadrada(f, duty) * (1 - ruidoso) + passa_baixa(ruido(n), 0.3) * ruidoso) * envelope(n, 0.004, 5)
+
+
+def dano_cavaleiro():
+    return _grito(150, 85, 0.22, 0.5, 0.35)
+
+
+def dano_mago():
+    return _grito(420, 250, 0.2, 0.25, 0.1)
+
+
+def dano_druida():
+    return _grito(260, 160, 0.22, 0.4, 0.2)
+
+
+def dano_arqueiro():
+    return _grito(330, 190, 0.18, 0.3, 0.2)
+
+
+def dano_metamorfo():
+    return _grito(300, 140, 0.24, 0.45, 0.3)
+
+
+def dano_lobo():
+    return _grito(700, 260, 0.22, 0.2, 0.15)
+
+
+def atq_cavaleiro():
+    d = 0.2
+    n = int(TAXA * d)
+    chiado = passa_baixa(ruido(n), 0.4) * np.sin(np.pi * np.linspace(0, 1, n)) ** 1.2
+    metal = (quadrada(varredura(520, 180, d), 0.5) + quadrada(varredura(780, 270, d), 0.25)) * 0.18
+    return chiado * 0.8 + metal * envelope(n, queda=7)
+
+
+def atq_mago():
+    d = 0.18
+    n = int(TAXA * d)
+    return (quadrada(varredura(500, 1500, d), 0.25) * 0.5 + triangular(varredura(250, 750, d)) * 0.5) * envelope(n, 0.002, 6)
+
+
+def atq_druida():
+    d = 0.16
+    n = int(TAXA * d)
+    return (passa_baixa(ruido(n), 0.7) * 0.6 + triangular(varredura(620, 380, d)) * 0.4) * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.8
+
+
+def atq_arqueiro():
+    d = 0.2
+    n = int(TAXA * d)
+    corda = triangular(varredura(190, 120, d)) * np.exp(-14 * tempo(d))
+    ar = passa_baixa(ruido(n), 0.6) * envelope(n, 0.01, 10) * 0.5
+    return corda + ar
+
+
+def atq_metamorfo():
+    d = 0.17
+    n = int(TAXA * d)
+    return passa_baixa(ruido(n), 0.8) * (np.sin(np.pi * np.linspace(0, 1, n)) ** 0.6) * (1 + 0.6 * quadrada(np.full(n, 60)))
+
+
+def atq_lobo():
+    d = 0.2
+    n = int(TAXA * d)
+    rosnado = quadrada(varredura(130, 90, d) * (1 + 0.1 * quadrada(np.full(n, 40))), 0.3) * 0.5
+    return (rosnado + passa_baixa(ruido(n), 0.5) * 0.5) * envelope(n, 0.003, 8)
+
+
+def morte_inimigo():
+    d = 0.35
+    n = int(TAXA * d)
+    return (passa_baixa(ruido(n), 0.25) * 0.8 + quadrada(varredura(300, 60, d), 0.3) * 0.4) * envelope(n, 0.003, 6)
+
+
+def esp_escudo():
+    return notas([392, 523, 659, 784], triangular, 0.07, 3.0)
+
+
+def esp_nova():
+    d = 0.5
+    n = int(TAXA * d)
+    return (quadrada(varredura(200, 1200, d, 2), 0.25) * 0.5 + passa_baixa(ruido(n), 0.4) * 0.4) * envelope(n, 0.01, 3)
+
+
+def esp_cura():
+    return notas([523, 659, 784, 1047, 784, 1047], triangular, 0.08, 3.5)
+
+
+def esp_chuva():
+    n = int(TAXA * 0.6)
+    return passa_baixa(ruido(n), 0.5) * envelope(n, 0.05, 2.5) * 0.7
+
+
+def beno():
+    return notas([392, 494, 587, 784, 988], quadrada, 0.09, 3.0) * 0.6 + notas([196, 247, 294, 392, 494], triangular, 0.09, 3.0) * 0.6
+
+
+def onda():
+    return notas([220, 165, 110], quadrada, 0.12, 4.0)
+
+
 SONS = {
     "passo": passo, "espada": espada, "acerto": acerto, "dano": dano, "moeda": moeda,
     "flecha": flecha, "magia": magia, "uivo": uivo, "sala_fecha": sala_fecha,
     "sala_abre": sala_abre, "clique": clique, "vitoria": vitoria, "derrota": derrota,
     "chefe": chefe,
+    "dano_cavaleiro": dano_cavaleiro, "dano_mago": dano_mago, "dano_druida": dano_druida,
+    "dano_arqueiro": dano_arqueiro, "dano_metamorfo": dano_metamorfo, "dano_lobo": dano_lobo,
+    "atq_cavaleiro": atq_cavaleiro, "atq_mago": atq_mago, "atq_druida": atq_druida,
+    "atq_arqueiro": atq_arqueiro, "atq_metamorfo": atq_metamorfo, "atq_lobo": atq_lobo,
+    "morte_inimigo": morte_inimigo, "esp_escudo": esp_escudo, "esp_nova": esp_nova,
+    "esp_cura": esp_cura, "esp_chuva": esp_chuva, "beno": beno, "onda": onda,
 }
 
 

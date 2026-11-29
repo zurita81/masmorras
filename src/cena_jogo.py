@@ -1,28 +1,45 @@
-"""A cena de jogo: mundo + interface (corações, moedas, chefe), pausa e transições de fase."""
-import math
-
+"""A cena de jogo: mundo + interface (corações, moedas, minimapa, chefe), pausa, mercador e fases."""
 import pygame
 
+import historia as H
+import salvar
 import ui
-from cenas import Cena, FimDeJogo, Menu, Titulo, TelaOpcoes
+from cenas import Cena, FimDeJogo, Menu, TelaOpcoes, Titulo, _quebrar_linhas
 from classes import CLASSES, FASES, NOMES_FASES, Sessao
 from config import ALTURA, LARGURA
+from dados import ARMAS, ITENS_LOJA
 from idiomas import t
 from mundo import Mundo
 
 
 class CenaJogo(Cena):
+    musica = "masmorra"
+
     def __init__(self, sessao):
         self.sessao = sessao
         self.inicio = (sessao.vida, sessao.moedas, sessao.pontos)
         self.mundo = None
         self.pausado = False
+        self.loja = False
+        self.loja_sel = 0
+        self.loja_msg = ("", 0)
         self.menu_pausa = Menu([t("continuar"), t("opcoes"), t("menu_principal")], 110, 190)
         self.dica = 420
 
     def entrar(self, app):
         if self.mundo is None:
             self.mundo = Mundo(self.sessao.fase, self.sessao, app.audio)
+        self._itens_rect = [pygame.Rect(70, 70 + i * 40, 340, 36) for i in range(3)]
+        self._sair_rect = pygame.Rect(180, 196, 120, 22)
+
+    def _guardar(self):
+        """Soma as gemas da partida ao progresso salvo."""
+        s = self.sessao
+        if s.gemas:
+            salvar.dados["gemas"] += s.gemas
+            s.gemas = 0
+        salvar.dados["recorde"] = max(salvar.dados.get("recorde", 0), s.pontos)
+        salvar.gravar()
 
     def _repetir(self):
         s = Sessao(self.sessao.personagem)
@@ -30,9 +47,15 @@ class CenaJogo(Cena):
         s.moedas, s.pontos = self.inicio[1], self.inicio[2]
         return CenaJogo(s)
 
+    # ---------- lógica ----------
     def atualizar(self, app):
         c = app.controle
         m = self.mundo
+        ch = m.chefe
+        app.audio.musica("chefe" if ch and ch.vivo else ("masmorra" if m.fim is None else None))
+        if self.loja:
+            self._loja(app, c)
+            return
         if self.pausado:
             r = self.menu_pausa.atualizar(c, app)
             if c.pausa_nova or r == 0:
@@ -40,6 +63,7 @@ class CenaJogo(Cena):
             elif r == 1:
                 app.ir_para(TelaOpcoes(lambda: _Retomar(self)))
             elif r == 2:
+                self._guardar()
                 app.ir_para(Titulo())
             return
         entrada = c.ler()
@@ -48,78 +72,137 @@ class CenaJogo(Cena):
             app.audio.tocar("clique")
             return
         m.atualizar(entrada)
+        if m.abrir_loja:
+            m.abrir_loja = False
+            self.loja, self.loja_sel = True, 0
+            app.audio.tocar("clique")
+            return
         if self.dica > 0:
             self.dica -= 1
         if m.fim == "morreu":
+            self._guardar()
             app.ir_para(FimDeJogo(self.sessao, False, self._repetir))
         elif m.fim == "fase":
             i = FASES.index(self.sessao.fase)
             self.sessao.fase = FASES[i + 1]
+            self.sessao.gemas += 3
             self.sessao.vida = min(self.sessao.vida_max, self.sessao.vida + 2)
+            self._guardar()
             app.ir_para(CenaJogo(self.sessao))
         elif m.terminou:
-            app.ir_para(FimDeJogo(self.sessao, True, lambda: CenaJogo(Sessao(self.sessao.personagem))))
+            self.sessao.gemas += 5
+            self._guardar()
+            from cenas_extra import Historia
+            slug = self.sessao.personagem
+            novo = lambda: CenaJogo(Sessao(slug))
+            app.ir_para(Historia(H.EPILOGO, lambda: FimDeJogo(self.sessao, True, novo)))
+
+    def _loja(self, app, c):
+        m = self.mundo
+        n = 4
+        if pygame.K_UP in c.teclas_novas:
+            self.loja_sel = (self.loja_sel - 1) % n
+        if pygame.K_DOWN in c.teclas_novas:
+            self.loja_sel = (self.loja_sel + 1) % n
+        ativar = None
+        if c.teclas_novas & {pygame.K_RETURN, pygame.K_SPACE}:
+            ativar = self.loja_sel
+        for x, y in c.toques:
+            for i, r in enumerate(self._itens_rect):
+                if r.collidepoint(x, y):
+                    self.loja_sel = ativar = i
+            if self._sair_rect.collidepoint(x, y):
+                ativar = 3
+        if c.pausa_nova:
+            ativar = 3
+        if ativar == 3:
+            self.loja = False
+            app.audio.tocar("clique")
+        elif ativar is not None:
+            self.loja_msg = (m.comprar(ativar), 100)
+        if self.loja_msg[1]:
+            self.loja_msg = (self.loja_msg[0], self.loja_msg[1] - 1)
 
     # ---------- desenho ----------
     def desenhar(self, tela):
         m = self.mundo
         m.desenhar(tela)
         self._interface(tela)
-        if self.pausado:
+        if self.loja:
+            self._desenhar_loja(tela)
+        elif self.pausado:
             ui.escurecer(tela, 150)
             ui.texto(tela, t("pausado"), (LARGURA // 2, 70), ui.OURO, 34, centro=True)
             self.menu_pausa.desenhar(tela)
 
+    def _desenhar_loja(self, tela):
+        m = self.mundo
+        ui.escurecer(tela, 170)
+        ui.texto(tela, "Mercador", (LARGURA // 2, 14), ui.OURO, 34, centro=True)
+        ui.texto(tela, "Moedas: %d" % self.sessao.moedas, (LARGURA // 2, 44), (250, 215, 100), 22, centro=True)
+        for i, ((id_, vendido), r) in enumerate(zip(m.estoque, self._itens_rect)):
+            nome, desc, preco = ITENS_LOJA[id_]
+            ui.painel(tela, r, i == self.loja_sel)
+            cor = ui.CINZA if vendido else ui.BRANCO
+            ui.texto(tela, nome, (r.x + 10, r.y + 5), cor if vendido else ui.OURO, 19)
+            ui.texto(tela, desc, (r.x + 10, r.y + 20), cor, 15, sombra=False)
+            ui.texto(tela, "Vendido" if vendido else f"{preco} moedas", (r.right - 10, r.y + 11),
+                     ui.CINZA if vendido else ((250, 215, 100) if self.sessao.moedas >= preco else (230, 110, 100)),
+                     18, direita=True)
+        ui.botao(tela, self._sair_rect, "Sair", self.loja_sel == 3, tam=18)
+        if self.loja_msg[1]:
+            ui.texto(tela, self.loja_msg[0], (LARGURA // 2, 226), (255, 235, 180), 20, centro=True)
+
     def _interface(self, tela):
         m, j = self.mundo, self.mundo.jogador
-        # corações
         n = j.vida_max // 2
         for i in range(n):
-            est = max(0, min(2, j.vida - i * 2))
+            est = max(0, min(2, int(j.vida - i * 2)))
             tela.blit(ui.coracao(est), (8 + (i % 8) * 11, 8 + (i // 8) * 10))
         y = 10 + ((n - 1) // 8 + 1) * 10
         tela.blit(ui.moeda_icone(), (8, y))
         ui.texto(tela, str(self.sessao.moedas), (19, y - 1), ui.OURO, 16)
-        ui.texto(tela, f"{self.sessao.pontos}", (LARGURA - 40 if False else 8, y + 11), (200, 190, 170), 14)
-        # barra do poder (teclado)
-        app_toque = self._toque_ativo
-        if not app_toque:
+        ui.texto(tela, "◆ %d" % self.sessao.gemas if False else "gemas %d" % self.sessao.gemas, (50, y - 1), (130, 210, 255), 14)
+        ui.texto(tela, f"{self.sessao.pontos}", (8, y + 11), (200, 190, 170), 14)
+        arma = next((a[1] for a in ARMAS[self.sessao.personagem] if a[0] == self.sessao.arma), "")
+        ui.texto(tela, arma, (8, y + 23), (170, 160, 150), 13, sombra=False)
+        if not self.pausado and not self.loja:
+            m.minimapa.desenhar(tela, m, m.tempo)
+        if m.combo >= 2:
+            ui.texto(tela, f"COMBO x{min(m.combo, 8)}", (LARGURA // 2, 8), (255, 200, 90), 20, centro=True)
+        if not self._toque_ativo:
             c = CLASSES[j.personagem]
             pronto = 1 - j.esp_cd / max(1, j.esp_cd_max) if j.personagem != "lobo" else j.tempo_lobo / 480
             if j.personagem == "metamorfo" and j.esp_cd <= 0:
                 pronto = 1
             ui.texto(tela, f"K: {c['esp_nome']}", (8, ALTURA - 24), ui.BRANCO if pronto >= 1 else ui.CINZA, 14)
-            ui.barra(tela, (8, ALTURA - 11, 74, 5), max(0, min(1, pronto)), (110, 150, 240) if pronto >= 1 else (90, 90, 120))
-        # chefe
+            ui.barra(tela, (8, ALTURA - 11, 74, 5), max(0, min(1, pronto)),
+                     (110, 150, 240) if pronto >= 1 else (90, 90, 120))
         ch = m.chefe
         if ch and ch.vivo and ch.estado != "surgindo":
             ui.texto(tela, t("chefe"), (LARGURA // 2, ALTURA - 32), (240, 210, 140), 16, centro=True)
             ui.barra(tela, (LARGURA // 2 - 110, ALTURA - 18, 220, 8), ch.hp / ch.hp_max, (190, 30, 50))
-        # título da fase
+        if m.aviso_t > 0:
+            ui.texto(tela, m.aviso_txt, (LARGURA // 2, 70), (255, 235, 170), 24, centro=True)
         if m.titulo_t > 0 and not self.pausado:
             k = min(1.0, m.titulo_t / 40, (150 - m.titulo_t) / 30)
-            s = pygame.Surface((LARGURA, 50), pygame.SRCALPHA)
+            s = pygame.Surface((LARGURA, 66), pygame.SRCALPHA)
             s.fill((0, 0, 0, int(150 * max(0, k))))
-            tela.blit(s, (0, 96))
+            tela.blit(s, (0, 90))
             img1 = ui.fonte(18).render(f"Fase {self.sessao.fase}", False, (200, 170, 100))
             img2 = ui.texto_grande(NOMES_FASES[self.sessao.fase], 28, 1, (240, 224, 190), (180, 140, 90))
-            for im in (img1, img2):
+            img3 = ui.fonte(17).render(H.FASE_TEXTO[self.sessao.fase], False, (190, 180, 200))
+            for im in (img1, img2, img3):
                 im.set_alpha(int(255 * max(0, k)))
-            tela.blit(img1, ((LARGURA - img1.get_width()) // 2, 100))
-            tela.blit(img2, ((LARGURA - img2.get_width()) // 2, 116))
-        # dica de controles
+            tela.blit(img1, ((LARGURA - img1.get_width()) // 2, 93))
+            tela.blit(img2, ((LARGURA - img2.get_width()) // 2, 108))
+            tela.blit(img3, ((LARGURA - img3.get_width()) // 2, 134))
         if self.dica > 0 and not self.pausado and self.sessao.fase == "1-1":
-            txt = t("dica_toque") if app_toque else t("dica_teclado")
-            ui.texto(tela, txt, (LARGURA // 2, 160), (230, 220, 200), 16, centro=True)
-        if not self.pausado:
-            self._controles(tela)
-
-    _toque_ativo = False
-
-    def _controles(self, tela):
-        j = self.mundo.jogador
-        pronto = 1.0 if j.personagem == "lobo" else 1 - j.esp_cd / max(1, j.esp_cd_max)
-        self._ctrl.desenhar(tela, pronto)
+            txt = t("dica_toque") if self._toque_ativo else t("dica_teclado")
+            ui.texto(tela, txt, (LARGURA // 2, 168), (230, 220, 200), 16, centro=True)
+        if not self.pausado and not self.loja:
+            pronto = 1.0 if j.personagem == "lobo" else 1 - j.esp_cd / max(1, j.esp_cd_max)
+            self._ctrl.desenhar(tela, pronto)
 
 
 class _Retomar(Cena):

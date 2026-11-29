@@ -17,6 +17,20 @@ visual gótico e sombrio (estilo Blasphemous) e um chefe no fim do mundo.
 
 As salas **trancam** quando você entra e só abrem depois de derrotar todos os inimigos.
 
+## História
+
+Há mil anos o Rei Aldric selou um pacto com as trevas e o reino de Valdoria foi esquecido.
+Cinco heróis descem à cripta para quebrar a maldição. Os textos ficam em `src/historia.py`
+(introdução, epílogo, frases de cada fase e créditos).
+
+## Progressão
+
+* **Moedas** (na partida): caem dos inimigos e gastam-se com o **Mercador** (melhorias, poções).
+* **Gemas** (permanentes, salvas): vêm de chefe, baús, ondas e fases. Gastam-se na **Loja de Gemas**
+  do menu: skins de cada herói, armas alternativas e melhorias que valem para todas as partidas.
+* **Baús** aparecem após salas difíceis: dão armas do seu herói, tesouro ou cura.
+* Salas têm 2 ondas, há combo de pontos e um minimapa que revela o mapa conforme você explora.
+
 ## Personagens
 
 | Herói | Ataque | Poder especial |
@@ -71,6 +85,7 @@ Mapas (gerados por `python tools/gerar_mapas.py`): `#` parede, `t` tocha, `o` pi
 ```bash
 python tools/gerar_sprites_topo.py   # redesenha os 6 personagens em assets/sprites
 python tools/gerar_sons.py           # recria os efeitos sonoros em assets/sons (precisa de ffmpeg)
+python tools/gerar_musica.py         # recompõe as músicas em assets/musica
 python tools/gerar_inimigos.py       # redesenha os inimigos e o chefe
 python tools/teste_jogo.py           # um robô joga as 4 fases
 python tools/teste_toque.py          # simula os dedos no celular
@@ -86,3 +101,9 @@ são sintetizados por código, no estilo retrô de 8 bits, então não têm dire
 3. ✅ Menu, escolha de herói, opções, créditos, game over e vitória
 4. ✅ Controles de toque para celular
 5. Próximos: música, mais inimigos e fases (mundo 2), mais idiomas, ranking
+
+## Músicas
+
+As músicas (`assets/musica/menu.ogg`, `masmorra.ogg`, `chefe.ogg`) são compostas por código.
+Para usar uma música sua, troque o arquivo pelo seu, com o **mesmo nome** (`.ogg` ou `.mp3`),
+e use só músicas livres de direitos autorais.

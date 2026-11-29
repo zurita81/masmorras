@@ -45,6 +45,8 @@ class Proj:
         self.raio, self.vida, self.perfura = raio, vida, perfura
         self.tele, self.recuo = tele, recuo
         self.acertou = set()
+        self.gelo = 0
+        self.vamp = 0
         self.vivo = True
         self.tempo = 0
 
@@ -93,6 +95,11 @@ class Proj:
                     self.acertou.add(id(e))
                     dx, dy = self.vx, self.vy
                     e.levar_dano(m, self.dano, (dx, dy), self.recuo)
+                    if self.gelo:
+                        e.preso = max(e.preso, self.gelo)
+                    if self.vamp:
+                        from armas import _heal
+                        _heal(m, m.jogador, self.vamp)
                     if not self.perfura:
                         self.vivo = False
                         return True

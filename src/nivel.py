@@ -41,6 +41,7 @@ class Nivel:
         self.portal = []          # tiles do portal de saída
         self.spawns = []          # (letra, tx, ty)
         self.itens = []           # (letra, tx, ty)
+        self.mercador = None      # (tx, ty)
         self.inicio = (TAM * 2, TAM * 3)  # (x do centro, y dos pés)
         for y, linha in enumerate(linhas):
             for x, c in enumerate(linha):
@@ -58,6 +59,8 @@ class Nivel:
                     self.inicio = (x * TAM + TAM // 2, y * TAM + TAM // 2 + 6)
                 elif c in "sbgcaR":
                     self.spawns.append((c, x, y))
+                elif c == "M":
+                    self.mercador = (x, y)
                 elif c == "h":
                     self.itens.append((c, x, y))
         self.solidos = self.paredes | self.pilares

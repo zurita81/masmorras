@@ -66,7 +66,13 @@ def tocha_grande(tela, x, y, tempo):
     pygame.draw.polygon(tela, (255, 215, 90), [(x - 3, y - 2), (x, y - 2 - h + 3), (x + 3, y - 2)])
 
 
+def _quebrar_linhas(*a, **k):
+    pass
+
+
 class Cena:
+    musica = "menu"
+
     def entrar(self, app):
         pass
 
@@ -95,6 +101,10 @@ class Menu:
         if pygame.K_DOWN in ctrl.teclas_novas or pygame.K_s in ctrl.teclas_novas:
             self.sel = (self.sel + 1) % n
             app.audio.tocar("clique")
+        if ctrl.hover_novo and ctrl.hover:
+            for i, r in enumerate(self.rects):
+                if r.collidepoint(ctrl.hover) and self.sel != i:
+                    self.sel = i
         for x, y in ctrl.toques:
             for i, r in enumerate(self.rects):
                 if r.collidepoint(x, y):
@@ -116,8 +126,8 @@ class Titulo(Cena):
         self.t = 0
         self.fundo = _tijolos()
         self.arco = _arco_gotico((150, 70, 210))
-        itens = [t("iniciar"), t("opcoes"), t("creditos")] + ([] if WEB else [t("sair")])
-        self.menu = Menu(itens, 106, alt=22, sep=4)
+        itens = [t("iniciar"), "Loja de Gemas", t("opcoes"), t("creditos")] + ([] if WEB else [t("sair")])
+        self.menu = Menu(itens, 104, alt=20, sep=3)
         self.brasas = []
         self.heroi = {s: recursos.carregar_topo(s) for s in ORDEM}
 
@@ -137,9 +147,13 @@ class Titulo(Cena):
         rot = self.menu.rotulos[r]
         if rot == t("iniciar"):
             app.ir_para(Selecao())
+        elif rot == "Loja de Gemas":
+            from cenas_extra import LojaGemas
+            app.ir_para(LojaGemas())
         elif rot == t("opcoes"):
             app.ir_para(TelaOpcoes(Titulo))
         elif rot == t("creditos"):
+            from cenas_extra import Creditos
             app.ir_para(Creditos())
         else:
             app.sair()
@@ -170,6 +184,8 @@ class Titulo(Cena):
             x = 24 + i * 100 if i < 5 else 0
             tela.blit(img, (x + (0 if i % 2 else 0), 222))
         pygame.draw.line(tela, (60, 48, 64), (0, 268), (LARGURA, 268))
+        import salvar
+        ui.texto(tela, f"Gemas: {salvar.dados['gemas']}", (LARGURA - 8, 6), (130, 210, 255), 18, direita=True)
         if app_retrato(tela):
             ui.texto(tela, t("gire"), (LARGURA // 2, 4), (255, 200, 120), 16, centro=True)
 
@@ -187,7 +203,8 @@ class Selecao(Cena):
         self.t = 0
         self.fundo = _tijolos()
         self.sel = 0
-        self.quadros = {s: recursos.carregar_topo(s) for s in ORDEM}
+        import salvar
+        self.quadros = {s: recursos.carregar_topo(s, skin=int(salvar.dados['skin_ativa'].get(s, 0))) for s in ORDEM}
         self.cartas = [pygame.Rect(18 + i * 90, 34, 84, 134) for i in range(5)]
         self.b_voltar = pygame.Rect(16, 242, 96, 22)
         self.b_comecar = pygame.Rect(LARGURA - 16 - 130, 242, 130, 22)
@@ -223,9 +240,13 @@ class Selecao(Cena):
             return
         if comecar:
             from cena_jogo import CenaJogo
+            from cenas_extra import Historia
             from classes import Sessao
+            import historia as H
             app.audio.tocar("espada")
-            app.ir_para(CenaJogo(Sessao(ORDEM[self.sel])))
+            slug = ORDEM[self.sel]
+            paginas = H.INTRO + [(H.HEROIS[slug] + "  " + H.FINAL_INTRO, "cripta")]
+            app.ir_para(Historia(paginas, lambda: CenaJogo(Sessao(slug)), slug))
 
     def desenhar(self, tela):
         tela.blit(self.fundo, (0, 0))
@@ -274,15 +295,17 @@ class TelaOpcoes(Cena):
         self.voltar_para = voltar_para
         self.fundo = _tijolos()
         self.sel = 0
-        linhas = ["som", "volume"] + ([] if WEB else ["tela_cheia"]) + ["toque", "voltar"]
+        linhas = ["som", "volume", "musica"] + ([] if WEB else ["tela_cheia"]) + ["toque", "voltar"]
         self.linhas = linhas
-        self.rects = [pygame.Rect(90, 52 + i * 34, 300, 28) for i in range(len(linhas))]
+        self.rects = [pygame.Rect(90, 48 + i * 31, 300, 26) for i in range(len(linhas))]
 
     def _rotulo(self, k):
         if k == "som":
             return f"{t('som')}: {t('ligado') if opcoes.som else t('desligado')}"
         if k == "volume":
             return f"{t('volume')}: " + "|" * opcoes.volume + "." * (10 - opcoes.volume)
+        if k == "musica":
+            return "Música: " + "|" * opcoes.musica + "." * (10 - opcoes.musica)
         if k == "tela_cheia":
             return f"{t('tela_cheia')}: {t('sim') if opcoes.tela_cheia else t('nao')}"
         if k == "toque":
@@ -296,6 +319,9 @@ class TelaOpcoes(Cena):
             opcoes.volume = max(0, min(10, opcoes.volume + (d or 1)))
             if opcoes.volume > 10 or d == 0 and opcoes.volume == 10:
                 pass
+            app.audio.aplicar_volume()
+        elif k == "musica":
+            opcoes.musica = max(0, min(10, opcoes.musica + (d or 1)))
             app.audio.aplicar_volume()
         elif k == "tela_cheia" and d == 0:
             opcoes.tela_cheia = not opcoes.tela_cheia
@@ -331,9 +357,9 @@ class TelaOpcoes(Cena):
                     self.sel = i
                     kk = self.linhas[i]
                     d = 0
-                    if kk in ("volume", "toque"):
+                    if kk in ("volume", "toque", "musica"):
                         d = -1 if x < r.x + 60 else 1 if x > r.right - 60 else 0
-                        if d == 0 and kk == "volume":
+                        if d == 0 and kk in ("volume", "musica"):
                             d = 1 if x > r.centerx else -1
                     self._mudar(app, kk, d)
                     return
@@ -343,45 +369,14 @@ class TelaOpcoes(Cena):
         ui.texto(tela, t("opcoes"), (LARGURA // 2, 14), OURO, 32, centro=True)
         for i, (r, k) in enumerate(zip(self.rects, self.linhas)):
             ui.botao(tela, r, self._rotulo(k), i == self.sel, tam=20)
-            if k in ("volume", "toque"):
+            if k in ("volume", "toque", "musica"):
                 for lado, sinal in ((-1, "<"), (1, ">")):
                     ui.texto(tela, sinal, (r.x + 22 if lado < 0 else r.right - 22, r.centery - 6), OURO_ESC, 20, centro=True)
 
 
-class Creditos(Cena):
-    def __init__(self):
-        self.fundo = _tijolos()
-        self.t = 0
-
-    def atualizar(self, app):
-        self.t += 1
-        c = app.controle
-        if c.toques or c.teclas_novas & {pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE}:
-            app.audio.tocar("clique")
-            app.ir_para(Titulo())
-
-    def desenhar(self, tela):
-        tela.blit(self.fundo, (0, 0))
-        ui.texto(tela, t("creditos"), (LARGURA // 2, 16), OURO, 32, centro=True)
-        linhas = [
-            ("Cripta dos Esquecidos", BRANCO),
-            ("Desafio de Jogos em Python", CINZA),
-            ("Colégio Estadual André Andreatta", CINZA),
-            ("", CINZA),
-            ("Feito com Pygame", OURO_ESC),
-            ("Arte em pixel art, sons e fases:", CINZA),
-            ("criados por código, originais", CINZA),
-            ("", CINZA),
-            ("Desenvolvido com a ajuda do Claude (Anthropic)", OURO_ESC),
-        ]
-        for i, (s, cor) in enumerate(linhas):
-            ui.texto(tela, s, (LARGURA // 2, 62 + i * 18), cor, 19, centro=True)
-        if (self.t // 30) % 2 == 0:
-            ui.texto(tela, t("toque_iniciar") if False else "...", (LARGURA // 2, 250), CINZA, 16, centro=True)
-
-
 class FimDeJogo(Cena):
     def __init__(self, sessao, venceu, repetir):
+        self.musica = "menu" if venceu else None
         self.sessao, self.venceu, self.repetir = sessao, venceu, repetir
         self.t = 0
         self.fundo = _tijolos()

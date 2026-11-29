@@ -41,6 +41,8 @@ class Controle:
         self.pausa_nova = False
         self.dedo_detectado = False
         self.joy = None          # (id, base_x, base_y)
+        self.hover = None
+        self.hover_novo = False
         self.esc, self.off = 1.0, (0, 0)
         self.janela = (LARGURA, ALTURA)
         if sys.platform == "emscripten":
@@ -68,6 +70,7 @@ class Controle:
         self.teclas_novas = set()
         self.especial_novo = False
         self.pausa_nova = False
+        self.hover_novo = False
 
     def _interno(self, px, py):
         return ((px - self.off[0]) / self.esc, (py - self.off[1]) / self.esc)
@@ -93,9 +96,12 @@ class Controle:
             if getattr(ev, "touch", False) or self.dedo_detectado:
                 return
             self._descer("m", *self._interno(*ev.pos))
-        elif ev.type == pygame.MOUSEMOTION and "m" in self.ponteiros:
+        elif ev.type == pygame.MOUSEMOTION:
             if not (getattr(ev, "touch", False) or self.dedo_detectado):
-                self._mover("m", *self._interno(*ev.pos))
+                self.hover = self._interno(*ev.pos)
+                self.hover_novo = True
+                if "m" in self.ponteiros:
+                    self._mover("m", *self.hover)
         elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
             self._subir("m")
 
@@ -144,6 +150,8 @@ class Controle:
         for pid, p in self.ponteiros.items():
             if p["papel"] == "atq":
                 e.atacar = True
+            elif p["papel"] is None and pid == "m" and not self.toque_ativo:
+                e.atacar = True   # no PC, segurar o botão do mouse ataca
             elif p["papel"] == "joy" and self.joy and self.joy[0] == pid:
                 dx, dy = p["x"] - self.joy[1], p["y"] - self.joy[2]
                 d = math.hypot(dx, dy)

@@ -80,7 +80,7 @@ class Inimigo(Corpo):
         self.flash = 6
         c = self.caixa()
         m.efeitos.faiscas(c.centerx, c.centery, SANGUE_COR[self.tipo], 6, 1.4, 16)
-        m.efeitos.texto(c.centerx, c.top - 4, str(dano))
+        m.efeitos.texto(c.centerx, c.top - 4, ('%g' % round(dano, 1)))
         m.audio.tocar("acerto")
         n = math.hypot(*dire) or 1
         f = recuo * (0.3 if self.d.get("pesado") else 1.0)

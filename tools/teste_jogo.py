@@ -10,6 +10,9 @@ import sys
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+os.environ["CRIPTA_SAVE"] = "/tmp/cripta_teste_save.json"
+if os.path.exists("/tmp/cripta_teste_save.json"):
+    os.remove("/tmp/cripta_teste_save.json")
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RAIZ, "src"))
 
@@ -71,18 +74,30 @@ def robo(app, q):
         app.cena.sel = ORDEM.index(perso)
         if app.cena.t > 8:
             c.toques.append(app.cena.b_comecar.center)
+    elif nome == "Historia":
+        if app.cena.t % 6 == 0:
+            c.toques.append((100, 100))
     elif nome == "FimDeJogo":
         estado["fim"] = "venceu" if app.cena.venceu else "morreu"
         app.rodando = False
     elif nome == "CenaJogo":
         m = app.cena.mundo
         j = m.jogador
+        if app.cena.loja:
+            estado["loja"] = estado.get("loja", 0) + 1
+            if estado["loja"] % 3 == 0 and m.sessao.moedas >= 14:
+                c.teclas_novas.add(pygame.K_RETURN)
+            else:
+                c.toques.append(app.cena._sair_rect.center)
+            return
         estado["fase_vista"].add(m.fase)
+        estado["ondas"] = estado.get("ondas", 0) + (m.aviso_txt == "Segunda onda!" and m.aviso_t == 99)
+        estado["baus"] = max(estado.get("baus", 0), sum(b.aberto for b in m.baus))
         if IMORTAL:
             j.vida = j.vida_max
         if m.chefe:
             estado["chegou_chefe"] = True
-        if FOTOS and m.tempo in (200, 500, 900) and m.fase not in estado.get("f" + str(m.tempo), set()):
+        if FOTOS and m.tempo in (200, 600, 1200) and m.fase not in estado.get("f" + str(m.tempo), set()):
             estado.setdefault("f" + str(m.tempo), set()).add(m.fase)
             pygame.image.save(app_tela[0], os.path.join(saida, f"{m.fase}_{m.tempo}.png"))
         n = m.nivel
@@ -138,4 +153,4 @@ def _ap(janela, tela):
 app_mod._apresentar = _ap
 asyncio.run(main())
 print("personagem:", perso, "| fases vistas:", sorted(estado["fase_vista"]),
-      "| chegou ao chefe:", estado["chegou_chefe"], "| resultado:", estado["fim"])
+      "| chegou ao chefe:", estado["chegou_chefe"], "| resultado:", estado["fim"], "| ondas:", estado.get("ondas"), "| lojas:", estado.get("loja"), "| gemas salvas:", __import__("salvar").dados["gemas"])

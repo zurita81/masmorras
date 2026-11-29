@@ -27,7 +27,7 @@ def _aproximar(valor, alvo, passo):
 class Jogador:
     LARG, ALT = 12, 8  # caixa de colisão nos pés
 
-    def __init__(self, x_centro, y_pes, personagem="cavaleiro"):
+    def __init__(self, x_centro, y_pes, personagem="cavaleiro", skin=0, vel_mult=1.0):
         self.x = int(x_centro - self.LARG // 2)
         self.y = int(y_pes - self.ALT)
         self.rx = 0.0  # restos fracionários do movimento
@@ -51,13 +51,15 @@ class Jogador:
         self.tempo_lobo = 0
         self.atq_anim = 0
         self.vivo = True
+        self.skin = skin
+        self.vel_mult = vel_mult
         self.definir_personagem(personagem)
 
     def definir_personagem(self, slug):
         """Troca os desenhos (e a velocidade) do personagem. O lobo corre mais que os humanos."""
         self.personagem = slug
-        self.quadros = recursos.carregar_topo(slug)
-        self.vel = VEL * CLASSES[slug]["vel"]
+        self.quadros = recursos.carregar_topo(slug, skin=self.skin)
+        self.vel = VEL * CLASSES[slug]["vel"] * self.vel_mult
 
     @property
     def rect(self):

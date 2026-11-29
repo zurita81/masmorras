@@ -54,6 +54,7 @@ class App:
         self.proxima = None
         self.fase_fade = "entrando"
         self.cena.entrar(self)
+        self.audio.musica(getattr(self.cena, 'musica', 'menu'))
         self._ligar(self.cena)
 
     def _ligar(self, cena):
@@ -94,7 +95,13 @@ async def _mostrar_erro(texto):
 
 async def _jogar(max_quadros=None, bot=None):
     pygame.init()
-    janela = pygame.display.set_mode((LARGURA * ESCALA_JANELA, ALTURA * ESCALA_JANELA), pygame.RESIZABLE)
+    esc0 = ESCALA_JANELA
+    try:   # no PC, abre com a maior janela inteira que cabe na tela
+        dw, dh = pygame.display.get_desktop_sizes()[0]
+        esc0 = max(2, min(dw // LARGURA, (dh - 120) // ALTURA))
+    except Exception:
+        pass
+    janela = pygame.display.set_mode((LARGURA * esc0, ALTURA * esc0), pygame.RESIZABLE)
     pygame.display.set_caption(t("titulo"))
     tela = pygame.Surface((LARGURA, ALTURA))
     janela.fill((20, 14, 24))

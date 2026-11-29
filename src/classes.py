@@ -31,9 +31,30 @@ class Sessao:
     """O que acompanha o jogador de uma fase para outra."""
 
     def __init__(self, personagem):
+        import salvar
+        from dados import ARMAS, MELHORIAS
         self.personagem = personagem
-        self.vida_max = CLASSES[personagem]["vida"]
+        mel = salvar.dados["melhorias"]
+        self.vida_max = CLASSES[personagem]["vida"] + 2 * mel.get("vida", 0)
         self.vida = self.vida_max
-        self.moedas = 0
+        self.moedas = 10 * mel.get("ouro", 0)
         self.pontos = 0
         self.fase = FASES[0]
+        self.gemas = 0            # ganhas nesta partida (somadas ao salvo no fim)
+        self.dano_mult = 1.0 + 0.1 * mel.get("dano", 0)
+        self.vel_mult = 1.0
+        self.ataque_mult = 1.0    # menor = ataca mais rápido
+        self.esp_mult = 1.0
+        self.vamp = 0.0
+        self.skin = int(salvar.dados["skin_ativa"].get(personagem, 0))
+        self.arma = salvar.dados["arma_ativa"].get(personagem, "base")
+        self.arma_mods = {}
+        self.set_arma(self.arma)
+        self.compras = []
+
+    def set_arma(self, id_):
+        from dados import ARMAS
+        for a in ARMAS[self.personagem]:
+            if a[0] == id_:
+                self.arma, self.arma_mods = id_, dict(a[4])
+                return
