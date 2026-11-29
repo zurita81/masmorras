@@ -1,7 +1,7 @@
 """Textos da história de Cripta dos Esquecidos (em português; traduzir depois)."""
 
 # Troque pelo seu nome/estúdio. Se existir o arquivo assets/logo.png, ele aparece como logotipo na abertura.
-CRIADOR = "ZCARFACE9170"
+CRIADOR = "ZCARFACE9170 (Zurita)"
 ESTUDIO = "Desafio de Jogos em Python"
 FEITO_COM = ["Python", "Pygame", "Claude Code", "GitHub"]
 
@@ -43,7 +43,7 @@ CREDITOS = [
     ("Colégio Estadual André Andreatta", "n"),
     ("", ""),
     ("Idealização e direção", "h"),
-    ("ZCARFACE9170", "n"),
+    ("ZCARFACE9170 (Zurita)", "n"),
     ("", ""),
     ("Programação, arte em pixel art,", "h"),
     ("sons, músicas e fases", "h"),
