@@ -11,7 +11,7 @@ from cenas import Cena, _arco_gotico, _tijolos, tocha_grande
 from classes import ORDEM
 from config import ALTURA, LARGURA
 from dados import ARMAS, MELHORIAS, SKINS
-from historia import CREDITOS
+from historia import CREDITOS, CRIADOR, ESTUDIO, FEITO_COM
 from idiomas import t
 from ui import BRANCO, CINZA, OURO, OURO_ESC
 
@@ -291,21 +291,24 @@ class LojaGemas(Cena):
             ui.texto(tela, nome, (r.x + 8, r.y + 3), BRANCO if tem or ativa else CINZA, 17)
             cor = (120, 230, 130) if ativa else ((130, 210, 255) if not tem else OURO)
             ui.texto(tela, est, (r.right - 8, r.y + 3), cor, 17, direita=True)
-        # prévia
+        # prévia: mostra como a skin selecionada fica, mesmo que ainda esteja bloqueada
         px, py = 330, 66
         ui.painel(tela, (px - 6, py - 6, 150, 170))
-        if (slug, skin) not in self.quadros:
-            self.quadros[(slug, skin)] = recursos.carregar_topo(slug, skin=skin)
-        img = pygame.transform.scale(self.quadros[(slug, skin)]["baixo"][(self.t // 8) % 4], (96, 96))
+        tipo, chave, nome_l, est_l, ativa_l, tem_l = linhas[self.sel]
+        ver = chave if tipo == "skin" else skin
+        if (slug, ver) not in self.quadros:
+            self.quadros[(slug, ver)] = recursos.carregar_topo(slug, skin=ver)
+        img = pygame.transform.scale(self.quadros[(slug, ver)]["baixo"][(self.t // 8) % 4], (96, 96))
         tela.blit(img, (px + 21, py))
         ui.texto(tela, t("p_" + slug), (px + 69, py + 98), OURO, 20, centro=True)
-        tipo, chave, *_ = linhas[self.sel]
+        if tipo == "skin" and not tem_l:
+            ui.texto(tela, "Pré-visualização (bloqueada)", (px + 69, py + 2), (130, 210, 255), 13, centro=True, sombra=False)
         if tipo == "arma":
             desc = next(a[2] for a in ARMAS[slug] if a[0] == chave)
         elif tipo == "mel":
             desc = MELHORIAS[chave][1]
         else:
-            desc = "Muda as cores do herói."
+            desc = SKINS[slug][chave][0] + ": muda as cores do herói."
         for k, l in enumerate(_quebrar(desc, 15, 134)):
             ui.texto(tela, l, (px + 69, py + 120 + k * 12), CINZA, 15, centro=True, sombra=False)
         ui.botao(tela, self.b_voltar, t("voltar"), False, tam=18)
@@ -343,3 +346,89 @@ class Creditos(Cena):
                     tela.blit(img, ((LARGURA - img.get_width()) // 2, y))
                 else:
                     ui.texto(tela, s, (LARGURA // 2, y), OURO if tipo in "hs" else BRANCO, 22 if tipo in "hs" else 19, centro=True)
+
+
+class Abertura(Cena):
+    """Tela de abertura: logotipo/criador, tecnologias e título do jogo."""
+    musica = None
+    DUR = 150
+
+    def __init__(self):
+        self.t = 0
+        self.i = 0
+        self.fundo = _tijolos()
+        import os
+        self.logo = None
+        arq = recursos.caminho("logo.png")
+        if os.path.exists(arq):
+            try:
+                img = pygame.image.load(arq).convert_alpha()
+                esc = min(110 / img.get_width(), 110 / img.get_height())
+                self.logo = pygame.transform.smoothscale(img, (int(img.get_width() * esc), int(img.get_height() * esc)))
+            except pygame.error:
+                self.logo = None
+
+    def atualizar(self, app):
+        self.t += 1
+        if self.t == 1 and self.i == 0:
+            app.audio.tocar("sala_abre")
+        c = app.controle
+        if c.toques or c.teclas_novas:
+            self.t = self.DUR if self.t < self.DUR - 25 else self.t
+        if self.t >= self.DUR:
+            self.i += 1
+            self.t = 0
+            if self.i >= 3:
+                from cenas import Titulo
+                app.ir_para(Titulo(), rapido=True)
+                self.i = 2
+                self.t = -9999
+
+    def _emblema(self, tela, cx, cy):
+        # brasão simples: escudo gótico com um crânio e coroa
+        escudo = [(cx - 34, cy - 40), (cx + 34, cy - 40), (cx + 34, cy + 6), (cx, cy + 44), (cx - 34, cy + 6)]
+        pygame.draw.polygon(tela, (28, 20, 34), escudo)
+        pygame.draw.polygon(tela, OURO, escudo, 2)
+        pygame.draw.polygon(tela, OURO_ESC, [(x * 0.82 + cx * 0.18, y * 0.82 + cy * 0.18) for x, y in escudo], 1)
+        pygame.draw.rect(tela, OURO, (cx - 14, cy - 34, 28, 6))
+        for k in (-12, 0, 12):
+            pygame.draw.polygon(tela, OURO, [(cx + k - 3, cy - 34), (cx + k, cy - 42), (cx + k + 3, cy - 34)])
+        pygame.draw.circle(tela, (230, 224, 210), (cx, cy - 8), 13)
+        pygame.draw.rect(tela, (230, 224, 210), (cx - 8, cy, 16, 12))
+        for dx in (-5, 5):
+            pygame.draw.circle(tela, (20, 12, 24), (cx + dx, cy - 9), 3)
+        pygame.draw.polygon(tela, (20, 12, 24), [(cx, cy - 4), (cx - 2, cy), (cx + 2, cy)])
+        for k in range(-6, 7, 4):
+            pygame.draw.line(tela, (20, 12, 24), (cx + k, cy + 6), (cx + k, cy + 11))
+
+    def desenhar(self, tela):
+        tela.fill((8, 6, 12))
+        t = max(0, self.t)
+        k = min(1.0, t / 25, (self.DUR - t) / 25)
+        k = max(0.0, k)
+        s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        if self.i == 0:
+            if self.logo:
+                s.blit(self.logo, ((LARGURA - self.logo.get_width()) // 2, 36))
+            else:
+                self._emblema(s, LARGURA // 2, 96)
+            ui.texto(s, "apresenta", (LARGURA // 2, 160), CINZA, 18, centro=True)
+            ui.texto(s, CRIADOR, (LARGURA // 2, 182), OURO, 34, centro=True)
+            ui.texto(s, ESTUDIO, (LARGURA // 2, 214), CINZA, 18, centro=True)
+        elif self.i == 1:
+            ui.texto(s, "Feito com", (LARGURA // 2, 70), CINZA, 22, centro=True)
+            w = [ui.fonte(30).size(n)[0] + 20 for n in FEITO_COM]
+            total = sum(w) + 10 * (len(w) - 1)
+            x = (LARGURA - total) // 2
+            for nome, ww in zip(FEITO_COM, w):
+                ui.painel(s, (x, 104, ww, 34), False)
+                ui.texto(s, nome, (x + ww // 2, 110), OURO, 30, centro=True)
+                x += ww + 10
+            ui.texto(s, "e muita vontade de criar jogos", (LARGURA // 2, 168), BRANCO, 20, centro=True)
+        else:
+            img = ui.texto_grande("CRIPTA DOS", 24, 2, (240, 224, 190), (176, 140, 90))
+            img2 = ui.texto_grande("ESQUECIDOS", 34, 2, (240, 90, 80), (130, 20, 40))
+            s.blit(img, ((LARGURA - img.get_width()) // 2, 80))
+            s.blit(img2, ((LARGURA - img2.get_width()) // 2, 112))
+        s.set_alpha(int(255 * k))
+        tela.blit(s, (0, 0))

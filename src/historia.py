@@ -1,5 +1,10 @@
 """Textos da história de Cripta dos Esquecidos (em português; traduzir depois)."""
 
+# Troque pelo seu nome/estúdio. Se existir o arquivo assets/logo.png, ele aparece como logotipo na abertura.
+CRIADOR = "ZCARFACE9170"
+ESTUDIO = "Desafio de Jogos em Python"
+FEITO_COM = ["Python", "Pygame", "Claude Code", "GitHub"]
+
 INTRO = [
     ("Há mil anos, o reino de Valdoria prosperava sob a luz do Rei Aldric, o Justo.", "castelo"),
     ("Mas Aldric temia a morte. Em segredo, selou um pacto com as trevas para viver para sempre.", "pacto"),
@@ -38,7 +43,7 @@ CREDITOS = [
     ("Colégio Estadual André Andreatta", "n"),
     ("", ""),
     ("Idealização e direção", "h"),
-    ("Aluno do colégio (coloque seu nome aqui)", "n"),
+    ("ZCARFACE9170", "n"),
     ("", ""),
     ("Programação, arte em pixel art,", "h"),
     ("sons, músicas e fases", "h"),

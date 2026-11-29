@@ -128,6 +128,7 @@ class Titulo(Cena):
         self.arco = _arco_gotico((150, 70, 210))
         itens = [t("iniciar"), "Loja de Gemas", t("opcoes"), t("creditos")] + ([] if WEB else [t("sair")])
         self.menu = Menu(itens, 104, alt=20, sep=3)
+        self.b_fs = pygame.Rect(6, 6, 26, 18)
         self.brasas = []
         self.heroi = {s: recursos.carregar_topo(s) for s in ORDEM}
 
@@ -141,6 +142,11 @@ class Titulo(Cena):
             b[1] += b[3]
             b[4] -= 1
         self.brasas = [b for b in self.brasas if b[4] > 0]
+        for x, y in app.controle.toques:
+            if self.b_fs.collidepoint(x, y):
+                pygame.display.toggle_fullscreen()
+                app.audio.tocar("clique")
+                return
         r = self.menu.atualizar(app.controle, app)
         if r is None:
             return
@@ -184,6 +190,10 @@ class Titulo(Cena):
             x = 24 + i * 100 if i < 5 else 0
             tela.blit(img, (x + (0 if i % 2 else 0), 222))
         pygame.draw.line(tela, (60, 48, 64), (0, 268), (LARGURA, 268))
+        ui.painel(tela, self.b_fs, False, 200)
+        for (px, py, dx, dy) in ((10, 10, 1, 1), (27, 10, -1, 1), (10, 20, 1, -1), (27, 20, -1, -1)):
+            pygame.draw.line(tela, OURO, (px, py), (px + 4 * dx, py))
+            pygame.draw.line(tela, OURO, (px, py), (px, py + 4 * dy))
         import salvar
         ui.texto(tela, f"Gemas: {salvar.dados['gemas']}", (LARGURA - 8, 6), (130, 210, 255), 18, direita=True)
         if app_retrato(tela):
@@ -295,7 +305,7 @@ class TelaOpcoes(Cena):
         self.voltar_para = voltar_para
         self.fundo = _tijolos()
         self.sel = 0
-        linhas = ["som", "volume", "musica"] + ([] if WEB else ["tela_cheia"]) + ["toque", "voltar"]
+        linhas = ["som", "volume", "musica", "tela_cheia", "toque", "voltar"]
         self.linhas = linhas
         self.rects = [pygame.Rect(90, 48 + i * 31, 300, 26) for i in range(len(linhas))]
 

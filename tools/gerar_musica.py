@@ -147,7 +147,8 @@ def chefe():
 
 def salvar(nome, onda):
     onda = np.asarray(onda, dtype=float)
-    onda = onda / (np.max(np.abs(onda)) or 1) * 0.62
+    onda = passa_baixa(onda, 0.6)
+    onda = onda / (np.max(np.abs(onda)) or 1) * 0.5
     dados = (onda * 32767).astype("<i2")
     os.makedirs(SAIDA, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

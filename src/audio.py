@@ -17,8 +17,9 @@ NOMES = ("passo", "espada", "acerto", "dano", "moeda", "flecha", "magia", "uivo"
          "morte_inimigo", "esp_escudo", "esp_nova", "esp_cura", "esp_chuva", "beno", "onda")
 
 # volume de cada som (0 a 1); passos bem baixinhos para não cansar
-VOLUMES = {"passo": 0.25, "clique": 0.5, "acerto": 0.5}
-VOLUME_MUSICA = 0.45
+VOLUMES = {"passo": 0.3, "clique": 0.6, "acerto": 0.55, "moeda": 0.5, "morte_inimigo": 0.6}
+PADRAO = 0.75
+VOLUME_MUSICA = 0.5
 
 
 class Audio:
@@ -31,10 +32,11 @@ class Audio:
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=22050, channels=1)
+            pygame.mixer.set_num_channels(20)
             for nome in NOMES:
                 try:
                     self.sons[nome] = pygame.mixer.Sound(recursos.caminho("sons", f"{nome}.ogg"))
-                    self.base[nome] = VOLUMES.get(nome, 0.6)
+                    self.base[nome] = VOLUMES.get(nome, PADRAO)
                 except (pygame.error, FileNotFoundError):
                     pass
             self.ativo = True

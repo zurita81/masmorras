@@ -18,8 +18,8 @@ def _apresentar(janela, tela):
     """Amplia a tela interna para a janela, mantendo a proporção (barras pretas)."""
     jw, jh = janela.get_size()
     esc = min(jw / LARGURA, jh / ALTURA)
-    if esc >= 1:
-        esc = int(esc)  # escala inteira = pixels nítidos
+    if esc >= 1 and sys.platform != "emscripten":
+        esc = int(esc)  # no PC: escala inteira = pixels nítidos; na web preenche a tela toda
     tam = (max(1, int(LARGURA * esc)), max(1, int(ALTURA * esc)))
     off = ((jw - tam[0]) // 2, (jh - tam[1]) // 2)
     janela.fill((0, 0, 0))
@@ -108,9 +108,9 @@ async def _jogar(max_quadros=None, bot=None):
     pygame.display.flip()
     await asyncio.sleep(0)
     relogio = pygame.time.Clock()
-    from cenas import Titulo
+    from cenas_extra import Abertura
     app = App()
-    app.proxima = Titulo()
+    app.proxima = Abertura()
     app._vel = 0.12
     app._trocar()
     app.fade = 1.0

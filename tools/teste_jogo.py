@@ -67,7 +67,9 @@ def robo(app, q):
     c = app.controle
     if app.fase_fade == "saindo":
         return
-    if nome == "Titulo" and q > 10:
+    if nome == "Abertura":
+        c.toques.append((5, 5))
+    elif nome == "Titulo" and q > 10:
         r = app.cena.menu.rects[0]
         c.toques.append(r.center)
     elif nome == "Selecao":

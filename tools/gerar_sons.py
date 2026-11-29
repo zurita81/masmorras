@@ -282,8 +282,15 @@ SONS = {
 
 def salvar_ogg(nome, onda):
     onda = np.asarray(onda, dtype=float)
+    onda = passa_baixa(onda, 0.55)                       # tira a aspereza das ondas quadradas
+    n = len(onda)
+    f = min(int(TAXA * 0.004), n // 4)                   # entrada/saída suaves (sem estalos)
+    if f:
+        onda[:f] *= np.linspace(0, 1, f)
+        onda[-f:] *= np.linspace(1, 0, f)
     pico = np.max(np.abs(onda)) or 1.0
-    dados = (onda / pico * 0.70 * 32767).astype("<i2")  # margem para o ogg não saturar
+    onda = np.tanh(onda / pico * 1.1) / np.tanh(1.1)    # compressão leve
+    dados = (onda * 0.5 * 32767).astype("<i2")          # volume final moderado
     os.makedirs(SAIDA, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         wav = os.path.join(tmp, nome + ".wav")
