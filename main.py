@@ -7,6 +7,9 @@ import asyncio
 import os
 import sys
 
+# O pygbag só baixa o pygame para o navegador se este arquivo importar o pygame.
+import pygame  # noqa: F401
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
 
 import app  # noqa: E402
