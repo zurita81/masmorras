@@ -1,4 +1,4 @@
-# Masmorra — Desafio de Jogos em Python
+# Cripta dos Esquecidos — Desafio de Jogos em Python
 
 RPG de ação em masmorras, visto de cima e em pixel art, feito com **Pygame** para o
 Desafio de Jogos do Colégio Estadual André Andreatta (categoria RPG).
@@ -8,24 +8,24 @@ visual gótico e sombrio (estilo Blasphemous) e um chefe no fim do mundo.
 
 ## Fases
 
-| Fase | Conteúdo |
-|------|----------|
-| 1-1  | Introdução, inimigos básicos |
-| 1-2  | Novo inimigo, mais salas |
-| 1-3  | Dificuldade maior |
-| 1-4  | Chefe |
+| Fase | Nome | Conteúdo |
+|------|------|----------|
+| 1-1 | Portão da Cripta | Esqueletos e morcegos |
+| 1-2 | Catacumbas | Fantasmas (atravessam paredes) e cultistas (atiram orbes) |
+| 1-3 | Salão das Armaduras | Armaduras Malditas, resistentes e fortes |
+| 1-4 | Trono do Rei Esquecido | Chefe em 3 fases: pancada, orbes, invocação e investida |
+
+As salas **trancam** quando você entra e só abrem depois de derrotar todos os inimigos.
 
 ## Personagens
 
-Todos já desenhados em pixel art (de frente, de costas e de lado, com animação de andar):
-
-| Tecla | Personagem |
-|-------|------------|
-| 1 | Cavaleiro |
-| 2 | Mago |
-| 3 | Druida |
-| 4 | Arqueiro |
-| 5 | Metamorfo (aperte **T** para virar Lobo, mais rápido) |
+| Herói | Ataque | Poder especial |
+|-------|--------|----------------|
+| Cavaleiro | Espada em arco | Escudo Sagrado (reflete projéteis) |
+| Mago | Raio arcano | Nova Arcana (explosão em todas as direções) |
+| Druida | Espinho teleguiado | Bênção da Mata (cura e prende inimigos) |
+| Arqueiro | Flecha veloz | Chuva de Flechas |
+| Metamorfo | Garras | Forma de Lobo (mais rápido, mordida forte) |
 
 ## Como rodar
 
@@ -34,23 +34,22 @@ pip install -r requirements.txt
 python main.py
 ```
 
-### Jogar no navegador (sem instalar nada)
+### Jogar no navegador / celular (sem instalar nada)
 
 A cada atualização na branch `main`, o GitHub compila o jogo para web e publica em
-**https://zurita81.github.io/masmorras/** (precisa ativar o Pages uma vez: em
-*Settings > Pages > Source* escolher **GitHub Actions**). O mesmo link abre no celular,
-mas os controles de toque ainda não existem (vêm numa etapa futura).
+**https://zurita81.github.io/masmorras/** (em *Settings > Pages > Source* escolha
+**GitHub Actions**). No celular, **vire o aparelho para a horizontal**: aparecem
+o joystick (esquerda), o botão vermelho de ataque e o azul de poder.
 
 ## Controles
 
-| Ação | Teclas |
-|------|--------|
-| Mover (8 direções) | Setas ou W A S D |
-| Ligar/desligar o som | M |
-| Trocar de personagem | 1 a 5 |
-| Virar lobo (só o Metamorfo) | T |
-| Tela cheia | F11 |
-| Sair | Esc |
+| Ação | Teclado | Celular |
+|------|---------|---------|
+| Mover | WASD / setas | joystick à esquerda |
+| Atacar (mira sozinho) | J, Espaço ou Z | botão vermelho |
+| Poder especial | K, E ou T | botão azul |
+| Pausa | Esc ou P | botão no canto |
+| Som / Tela cheia | M / F11 | Opções |
 
 ## Estrutura
 
@@ -64,14 +63,17 @@ tools/      gerador de sprites e testes automáticos
 
 Os textos ficam em `src/idiomas.py`; para adicionar um idioma basta copiar o bloco `pt`.
 
-Mapas: `#` parede, `.` chão, `P` posição inicial do jogador.
+Mapas (gerados por `python tools/gerar_mapas.py`): `#` parede, `t` tocha, `o` pilar, `D` porta,
+`P` início, `X` portal e letras para inimigos (`s b g c a R`).
 
 ## Sprites, sons e testes
 
 ```bash
 python tools/gerar_sprites_topo.py   # redesenha os 6 personagens em assets/sprites
 python tools/gerar_sons.py           # recria os efeitos sonoros em assets/sons (precisa de ffmpeg)
-python tools/teste_movimento.py      # testes automáticos do movimento
+python tools/gerar_inimigos.py       # redesenha os inimigos e o chefe
+python tools/teste_jogo.py           # um robô joga as 4 fases
+python tools/teste_toque.py          # simula os dedos no celular
 ```
 
 Os efeitos sonoros (passo, espada, flecha, magia, uivo, moeda, porta da sala, chefe etc.)
@@ -79,13 +81,8 @@ são sintetizados por código, no estilo retrô de 8 bits, então não têm dire
 
 ## Roteiro
 
-1. ✅ Base: janela, jogador, câmera (PC), em vista de cima
-2. ✅ Sprites dos 5 personagens + lobo, efeitos sonoros e seleção de personagem
-3. Ataque de cada personagem, inimigos, vidas e pontuação
-4. Sistema de salas que trancam e fases 1-1 a 1-3
-5. Chefe da 1-4
-6. Menu, tela de game over e mais sons
-7. Controles de toque para celular (a versão web já é publicada automaticamente)
-
-A primeira versão, de plataforma (vista lateral), ficou guardada no histórico do git
-(commit "Etapa 1").
+1. ✅ Base, personagens, sons, versão web
+2. ✅ Inimigos, chefe, combate, salas que trancam, fases 1-1 a 1-4
+3. ✅ Menu, escolha de herói, opções, créditos, game over e vitória
+4. ✅ Controles de toque para celular
+5. Próximos: música, mais inimigos e fases (mundo 2), mais idiomas, ranking

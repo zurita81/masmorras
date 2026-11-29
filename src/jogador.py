@@ -6,24 +6,16 @@ O corpo de colisão é só uma caixa pequena nos pés (como em Zelda/Soul Knight
 a cabeça pode passar "por trás" das paredes.
 """
 import math
-from dataclasses import dataclass
-
 import pygame
 
 import recursos
+from classes import CLASSES
+from entrada import Entrada  # noqa: F401  (reexportado para os testes)
 
 # ---------- ajustes de sensação (mexa aqui para mudar o jogo) ----------
 VEL = 1.5       # velocidade andando (pixels por quadro, 60 quadros por segundo)
 ACEL = 0.25     # quão rápido chega na velocidade máxima
 ATRITO = 0.30   # quão rápido para ao soltar as teclas
-
-
-@dataclass
-class Entrada:
-    esquerda: bool = False
-    direita: bool = False
-    cima: bool = False
-    baixo: bool = False
 
 
 def _aproximar(valor, alvo, passo):
@@ -48,13 +40,24 @@ class Jogador:
         self.deu_passo = False  # vira True no quadro em que um pé toca o chão (para o som)
         self.personagem = None
         self.vel = VEL
+        self.mira = (0.0, 1.0)     # direção para onde ataca (vetor unitário)
+        self.vida = self.vida_max = 8
+        self.invul = 0             # quadros sem poder levar dano
+        self.flash = 0
+        self.recarga = 0           # quadros até poder atacar de novo
+        self.esp_cd = 0
+        self.esp_cd_max = 1
+        self.escudo = 0
+        self.tempo_lobo = 0
+        self.atq_anim = 0
+        self.vivo = True
         self.definir_personagem(personagem)
 
     def definir_personagem(self, slug):
         """Troca os desenhos (e a velocidade) do personagem. O lobo corre mais que os humanos."""
         self.personagem = slug
         self.quadros = recursos.carregar_topo(slug)
-        self.vel = VEL * (1.35 if slug == "lobo" else 1.0)
+        self.vel = VEL * CLASSES[slug]["vel"]
 
     @property
     def rect(self):
@@ -69,27 +72,63 @@ class Jogador:
         self.tempo += 1
         dx = int(entrada.direita) - int(entrada.esquerda)
         dy = int(entrada.baixo) - int(entrada.cima)
+        mag = 1.0
+        if entrada.ax or entrada.ay:   # joystick de toque: velocidade proporcional
+            dx, dy = entrada.ax, entrada.ay
+            mag = min(1.0, math.hypot(dx, dy))
+        if self.invul > 0:
+            self.invul -= 1
+        if self.flash > 0:
+            self.flash -= 1
+        if self.recarga > 0:
+            self.recarga -= 1
+        if self.atq_anim > 0:
+            self.atq_anim -= 1
+        if self.esp_cd > 0 and self.tempo_lobo <= 0:
+            self.esp_cd -= 1
+        if self.escudo > 0:
+            self.escudo -= 1
         if dx or dy:
             n = math.hypot(dx, dy)  # na diagonal não anda mais rápido
-            alvo_x, alvo_y, passo = dx / n * self.vel, dy / n * self.vel, ACEL
+            alvo_x, alvo_y, passo = dx / n * self.vel * mag, dy / n * self.vel * mag, ACEL
+            self.mira = (dx / n, dy / n)
         else:
             alvo_x = alvo_y = 0.0
             passo = ATRITO
         self.vx = _aproximar(self.vx, alvo_x, passo)
         self.vy = _aproximar(self.vy, alvo_y, passo)
 
-        if dx:
-            self.direcao = "lado"
-            self.olhando_direita = dx > 0
-        elif dy > 0:
-            self.direcao = "baixo"
-        elif dy < 0:
-            self.direcao = "cima"
+        self._virar(dx, dy)
 
         self._mover(nivel, 0)
         self._mover(nivel, 1)
         # um passo a cada 14 quadros (a cada 2 trocas de quadro da animação)
         self.deu_passo = self.andando and self.tempo % 14 == 0
+
+    def _virar(self, dx, dy):
+        if abs(dx) > 0.01 and abs(dx) >= abs(dy) * 0.8:
+            self.direcao = "lado"
+            self.olhando_direita = dx > 0
+        elif dy > 0.01:
+            self.direcao = "baixo"
+        elif dy < -0.01:
+            self.direcao = "cima"
+
+    def mirar(self, vx, vy):
+        """Vira o personagem para um vetor (usado ao atacar)."""
+        self.mira = (vx, vy)
+        self._virar(vx, vy)
+
+    @property
+    def peito(self):
+        r = self.rect
+        return (r.centerx, r.bottom - 10)
+
+    @property
+    def caixa(self):
+        """Área em que o jogador pode ser atingido (maior que a caixa dos pés)."""
+        r = self.rect
+        return pygame.Rect(r.x, r.bottom - 18, r.w, 18)
 
     def _mover(self, nivel, eixo):
         if eixo == 0:
@@ -124,6 +163,21 @@ class Jogador:
         else:
             i = 4 + (self.tempo // 32) % 2     # 2 quadros respirando
         img = self.quadros[nome][i]
+        if self.flash > 0 and self.flash % 4 < 2:
+            img = _branco(img)
+        elif self.invul > 0 and self.invul % 6 < 3 and self.flash == 0:
+            return
         r = self.rect
         # sprite 32x32: pés na linha 29 e corpo centrado na coluna 16
         tela.blit(img, (r.centerx - 16 - cam_x, r.bottom - 30 - cam_y))
+
+
+_brancos = {}
+
+
+def _branco(img):
+    k = id(img)
+    if k not in _brancos:
+        m = pygame.mask.from_surface(img)
+        _brancos[k] = (m.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0)), img)
+    return _brancos[k][0]

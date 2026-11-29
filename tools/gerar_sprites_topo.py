@@ -32,11 +32,12 @@ VISOR = (22, 16, 24, 255)
 
 
 class Tela:
-    def __init__(self):
+    def __init__(self, w=W, h=H, sombra=True):
         self.p = {}
+        self.w, self.h, self.sombra = w, h, sombra
 
     def px(self, x, y, cor):
-        if 0 <= x < W and 0 <= y < H:
+        if 0 <= x < self.w and 0 <= y < self.h:
             self.p[(x, y)] = cor
 
     def ret(self, x0, y0, x1, y1, cor):
@@ -53,19 +54,21 @@ class Tela:
             self.px(round(x0 + (x1 - x0) * i / passos), round(y0 + (y1 - y0) * i / passos), cor)
 
     def imagem(self):
-        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        for y in range(27, 32):  # sombra no chão (elipse translúcida)
-            for x in range(3, 29):
-                dx, dy = (x - 15.5) / 10.5, (y - 29.5) / 2.4
-                if dx * dx + dy * dy <= 1:
-                    img.putpixel((x, y), (0, 0, 0, 90))
+        w, h = self.w, self.h
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        if self.sombra:  # sombra no chão (elipse translúcida)
+            cx, cy, rx, ry = (w - 1) / 2, h - 2.5, w * 0.33, 2.4 * h / 32
+            for y in range(int(cy - ry) - 1, h):
+                for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+                    if 0 <= x < w and ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                        img.putpixel((x, y), (0, 0, 0, 90))
         # contorno "colorido": em vez de preto chapado, usa uma versão bem escura da cor vizinha
         # (técnica "selout"), o que deixa o desenho mais suave e profissional
         vizinhas = {}
         for (x, y), cor in self.p.items():
             for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 v = (x + ox, y + oy)
-                if v not in self.p and 0 <= v[0] < W and 0 <= v[1] < H:
+                if v not in self.p and 0 <= v[0] < self.w and 0 <= v[1] < self.h:
                     vizinhas.setdefault(v, []).append((cor, oy))
         cont = {}
         for v, lista in vizinhas.items():

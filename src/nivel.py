@@ -33,15 +33,78 @@ class Nivel:
                                  f"(esperado {self.cols})")
         self.largura_px = self.cols * TAM
         self.altura_px = self.lins * TAM
-        self.paredes = set()
+        self.paredes = set()      # paredes de verdade (desenhadas como parede)
+        self.pilares = set()      # sólidos, mas desenhados como colunas
+        self.tochas = []          # (tx, ty)
+        self.portas = set()       # (tx, ty) de todas as portas
+        self.portas_fechadas = set()
+        self.portal = []          # tiles do portal de saída
+        self.spawns = []          # (letra, tx, ty)
+        self.itens = []           # (letra, tx, ty)
         self.inicio = (TAM * 2, TAM * 3)  # (x do centro, y dos pés)
         for y, linha in enumerate(linhas):
             for x, c in enumerate(linha):
-                if c == "#":
+                if c in "#t":
                     self.paredes.add((x, y))
+                    if c == "t":
+                        self.tochas.append((x, y))
+                elif c == "o":
+                    self.pilares.add((x, y))
+                elif c == "D":
+                    self.portas.add((x, y))
+                elif c == "X":
+                    self.portal.append((x, y))
                 elif c == "P":
                     self.inicio = (x * TAM + TAM // 2, y * TAM + TAM // 2 + 6)
+                elif c in "sbgcaR":
+                    self.spawns.append((c, x, y))
+                elif c == "h":
+                    self.itens.append((c, x, y))
+        self.solidos = self.paredes | self.pilares
+        self._achar_regioes()
         self.imagem = self._pre_desenhar()
+        self._portao = self._desenhar_portao()
+        self.portal_rect = None
+        if self.portal:
+            xs = [p[0] for p in self.portal]
+            ys = [p[1] for p in self.portal]
+            self.portal_rect = pygame.Rect(min(xs) * TAM, min(ys) * TAM,
+                                           (max(xs) - min(xs) + 1) * TAM,
+                                           (max(ys) - min(ys) + 1) * TAM)
+
+    # ---------- regiões (salas e corredores) ----------
+    def _achar_regioes(self):
+        self.regiao_de = {}   # tile -> índice
+        self.regioes = []     # dict(tiles, spawns, portas, estado)
+        for y in range(self.lins):
+            for x in range(self.cols):
+                t = (x, y)
+                if t in self.solidos or t in self.portas or t in self.regiao_de:
+                    continue
+                idx = len(self.regioes)
+                fila, tiles = [t], {t}
+                self.regiao_de[t] = idx
+                while fila:
+                    cx, cy = fila.pop()
+                    for v in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if (0 <= v[0] < self.cols and 0 <= v[1] < self.lins and v not in self.solidos
+                                and v not in self.portas and v not in self.regiao_de):
+                            self.regiao_de[v] = idx
+                            tiles.add(v)
+                            fila.append(v)
+                self.regioes.append(dict(tiles=tiles, spawns=[], portas=set(), estado="dormindo"))
+        for letra, x, y in self.spawns:
+            self.regioes[self.regiao_de[(x, y)]]["spawns"].append((letra, x, y))
+        for (x, y) in self.portas:
+            for v in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if v in self.regiao_de:
+                    self.regioes[self.regiao_de[v]]["portas"].add((x, y))
+
+    def fechar(self, portas):
+        self.portas_fechadas |= set(portas)
+
+    def abrir(self, portas):
+        self.portas_fechadas -= set(portas)
 
     # ---------- colisões ----------
     def paredes_em(self, rect):
@@ -49,8 +112,14 @@ class Nivel:
         y0, y1 = rect.top // TAM, (rect.bottom - 1) // TAM
         for ty in range(y0, y1 + 1):
             for tx in range(x0, x1 + 1):
-                if (tx, ty) in self.paredes:
+                t = (tx, ty)
+                if t in self.solidos or t in self.portas_fechadas or not (
+                        0 <= tx < self.cols and 0 <= ty < self.lins):
                     yield pygame.Rect(tx * TAM, ty * TAM, TAM, TAM)
+
+    def solido_em(self, x, y):
+        t = (int(x) // TAM, int(y) // TAM)
+        return t in self.solidos or t in self.portas_fechadas
 
     # ---------- desenho ----------
     def _tem_frente(self, x, y):
@@ -125,3 +194,32 @@ class Nivel:
 
     def desenhar(self, tela, cam_x, cam_y):
         tela.blit(self.imagem, (-cam_x, -cam_y))
+
+    # ---------- elementos dinâmicos ----------
+    def _desenhar_portao(self):
+        s = pygame.Surface((TAM, TAM))
+        s.fill((26, 20, 30))
+        pygame.draw.rect(s, (70, 56, 62), (0, 0, TAM, 3))
+        pygame.draw.rect(s, (70, 56, 62), (0, TAM - 3, TAM, 3))
+        for bx in (2, 7, 12):
+            pygame.draw.rect(s, (96, 82, 78), (bx, 0, 3, TAM))
+            pygame.draw.line(s, (150, 130, 112), (bx, 0), (bx, TAM - 1))
+            pygame.draw.line(s, (40, 30, 34), (bx + 2, 0), (bx + 2, TAM - 1))
+        pygame.draw.line(s, (120, 56, 40), (0, 8), (TAM, 8), 2)
+        return s
+
+    def desenhar_portas(self, tela, cx, cy):
+        for (x, y) in self.portas_fechadas:
+            tela.blit(self._portao, (x * TAM - cx, y * TAM - cy))
+
+    def desenhar_tochas(self, tela, cx, cy, tempo):
+        for (x, y) in self.tochas:
+            px, py = x * TAM - cx, y * TAM - cy
+            if -TAM < px < 480 and -TAM < py < 270:
+                f = (tempo // 5 + x * 3) % 4
+                pygame.draw.rect(tela, (60, 44, 40), (px + 6, py + 7, 4, 7))     # suporte
+                pygame.draw.rect(tela, (30, 22, 24), (px + 5, py + 6, 6, 2))
+                h = (5, 6, 5, 4)[f]
+                pygame.draw.polygon(tela, (230, 90, 30), [(px + 5, py + 6), (px + 8, py + 6 - h - 2), (px + 11, py + 6)])
+                pygame.draw.polygon(tela, (255, 190, 70), [(px + 6, py + 6), (px + 8, py + 6 - h), (px + 10, py + 6)])
+                pygame.draw.rect(tela, (255, 245, 180), (px + 7, py + 4, 2, 2))

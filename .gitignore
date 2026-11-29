@@ -1,8 +1,9 @@
-__pycache__/
 *.pyc
-.venv/
-venv/
-build/
-dist/
 *.spec
 .DS_Store
+.venv/
+__pycache__/
+build/
+dist/
+tools/fotos/
+venv/

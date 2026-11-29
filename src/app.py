@@ -1,17 +1,17 @@
-"""Laço principal do jogo (quem inicia é o main.py da raiz do projeto).
+"""Laço principal e gerenciador de telas (quem inicia é o main.py da raiz do projeto).
 
 O laço é "async" de propósito: é o que a ferramenta pygbag exige
 para publicar o jogo no navegador (PC e celular).
 """
 import asyncio
+import sys
 
 import pygame
 
-from config import (ALTURA, ESCALA_JANELA, FPS, LARGURA, TECLAS_BAIXO, TECLAS_CIMA,
-                    TECLAS_DIREITA, TECLAS_ESQUERDA, TECLAS_PERSONAGEM)
+from audio import Audio
+from config import ALTURA, ESCALA_JANELA, FPS, LARGURA
+from entrada import Controle
 from idiomas import t
-from jogador import Entrada
-from jogo import Jogo
 
 
 def _apresentar(janela, tela):
@@ -21,51 +21,93 @@ def _apresentar(janela, tela):
     if esc >= 1:
         esc = int(esc)  # escala inteira = pixels nítidos
     tam = (max(1, int(LARGURA * esc)), max(1, int(ALTURA * esc)))
+    off = ((jw - tam[0]) // 2, (jh - tam[1]) // 2)
     janela.fill((0, 0, 0))
-    janela.blit(pygame.transform.scale(tela, tam), ((jw - tam[0]) // 2, (jh - tam[1]) // 2))
+    if tam == (LARGURA, ALTURA):
+        janela.blit(tela, off)
+    else:
+        janela.blit(pygame.transform.scale(tela, tam), off)
+    return esc, off, (jw, jh)
 
 
-async def principal(max_quadros=None):
+class App:
+    def __init__(self):
+        self.controle = Controle()
+        self.audio = Audio()
+        self.cena = None
+        self.proxima = None
+        self.fade = 0.0      # 0 = claro, 1 = preto
+        self.fase_fade = "entrando"
+        self.rodando = True
+
+    def ir_para(self, cena, rapido=False):
+        if self.proxima is None:
+            self.proxima = cena
+            self.fase_fade = "saindo"
+            self._vel = 0.12 if not rapido else 0.3
+
+    def sair(self):
+        self.rodando = False
+
+    def _trocar(self):
+        self.cena = self.proxima
+        self.proxima = None
+        self.fase_fade = "entrando"
+        self.cena.entrar(self)
+        self._ligar(self.cena)
+
+    def _ligar(self, cena):
+        cena._ctrl = self.controle
+        cena._toque_ativo = self.controle.toque_ativo
+
+
+async def principal(max_quadros=None, bot=None):
     pygame.init()
-    janela = pygame.display.set_mode((LARGURA * ESCALA_JANELA, ALTURA * ESCALA_JANELA),
-                                     pygame.RESIZABLE)
+    janela = pygame.display.set_mode((LARGURA * ESCALA_JANELA, ALTURA * ESCALA_JANELA), pygame.RESIZABLE)
     pygame.display.set_caption(t("titulo"))
     tela = pygame.Surface((LARGURA, ALTURA))
     relogio = pygame.time.Clock()
-    jogo = Jogo()
-
+    from cenas import Titulo
+    app = App()
+    app.proxima = Titulo()
+    app._vel = 0.12
+    app._trocar()
+    app.fade = 1.0
     quadros = 0
-    rodando = True
-    while rodando:
+    while app.rodando:
+        app.controle.novo_quadro()
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
-                rodando = False
-            elif ev.type == pygame.KEYDOWN:
-                if ev.key == pygame.K_ESCAPE:
-                    rodando = False
-                elif ev.key == pygame.K_F11:
-                    pygame.display.toggle_fullscreen()
-                elif ev.key == pygame.K_m:
-                    jogo.audio.alternar_mudo()
-                elif ev.key == pygame.K_t:
-                    jogo.transformar()
-                elif ev.key in TECLAS_PERSONAGEM:
-                    jogo.trocar_personagem(TECLAS_PERSONAGEM[ev.key])
-
-        teclas = pygame.key.get_pressed()
-        entrada = Entrada(
-            esquerda=any(teclas[k] for k in TECLAS_ESQUERDA),
-            direita=any(teclas[k] for k in TECLAS_DIREITA),
-            cima=any(teclas[k] for k in TECLAS_CIMA),
-            baixo=any(teclas[k] for k in TECLAS_BAIXO),
-        )
-        jogo.atualizar(entrada)
-        jogo.desenhar(tela)
-        _apresentar(janela, tela)
+                app.rodando = False
+            elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_F11:
+                pygame.display.toggle_fullscreen()
+            elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_m:
+                app.audio.alternar_mudo()
+            else:
+                app.controle.evento(ev)
+        if bot:
+            bot(app, quadros)
+        app._ligar(app.cena)
+        if app.fase_fade != "saindo":
+            app.cena.atualizar(app)
+        app.cena.desenhar(tela)
+        # fade entre telas
+        if app.fase_fade == "saindo":
+            app.fade = min(1.0, app.fade + app._vel)
+            if app.fade >= 1.0:
+                app._trocar()
+        elif app.fade > 0:
+            app.fade = max(0.0, app.fade - app._vel)
+        if app.fade > 0:
+            tela.fill((0, 0, 0, 0)) if False else None
+            veu = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+            veu.fill((0, 0, 0, int(255 * app.fade)))
+            tela.blit(veu, (0, 0))
+        esc, off, jtam = _apresentar(janela, tela)
+        app.controle.definir_janela(jtam, esc, off)
         pygame.display.flip()
         relogio.tick(FPS)
         await asyncio.sleep(0)
-
         quadros += 1
         if max_quadros and quadros >= max_quadros:
             break

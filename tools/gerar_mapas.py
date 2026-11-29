@@ -1,0 +1,196 @@
+"""Gera os mapas das fases 1-1 a 1-4 em assets/niveis/*.txt
+
+Cada fase é uma lista de salas ligadas por corredores com portas. Quando o jogador entra
+numa sala com inimigos, as portas fecham até todos serem derrotados (estilo Soul Knight).
+
+Legenda dos mapas:
+  #  parede            t  parede com tocha        o  pilar
+  .  chão              P  início do jogador       D  porta (fecha durante a luta)
+  X  portal de saída (2x2)                         h  coração no chão
+  s  esqueleto   b  morcego   g  fantasma   c  cultista   a  armadura maldita   R  chefe
+
+Uso:  python tools/gerar_mapas.py
+"""
+import os
+import random
+from collections import deque
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SAIDA = os.path.join(RAIZ, "assets", "niveis")
+
+
+def sala(x, y, w, h, inimigos=None, pilares=(), itens="", inicio=False, portal=False, chefe=None):
+    return dict(x=x, y=y, w=w, h=h, inimigos=inimigos or {}, pilares=pilares, itens=itens,
+                inicio=inicio, portal=portal, chefe=chefe)
+
+
+FASES = {
+    "1-1": dict(
+        titulo="Portão da Cripta", largura=92, altura=30, seed=11,
+        salas=[
+            sala(3, 8, 12, 10, inicio=True),
+            sala(22, 6, 16, 13, {"s": 3}, pilares=[(5, 4), (10, 8)]),
+            sala(46, 5, 18, 15, {"s": 3, "b": 2}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)]),
+            sala(72, 7, 15, 12, {"s": 2, "b": 3}, itens="h", portal=True),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3)]),
+    "1-2": dict(
+        titulo="Catacumbas", largura=100, altura=48, seed=22,
+        salas=[
+            sala(3, 4, 12, 10, inicio=True),
+            sala(22, 3, 17, 13, {"s": 3, "b": 2}, pilares=[(5, 4), (11, 4), (5, 8), (11, 8)]),
+            sala(48, 6, 17, 14, {"g": 2, "s": 2}, pilares=[(8, 4), (8, 9)]),
+            sala(48, 28, 17, 12, {"c": 2, "g": 1, "b": 2}, itens="h", pilares=[(4, 5), (12, 5)]),
+            sala(74, 27, 20, 14, {"c": 2, "s": 3, "b": 2, "g": 1}, pilares=[(6, 4), (13, 4), (6, 9), (13, 9)],
+                 portal=True),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4)]),
+    "1-3": dict(
+        titulo="Salão das Armaduras", largura=124, altura=38, seed=33,
+        salas=[
+            sala(3, 14, 12, 10, inicio=True),
+            sala(22, 11, 17, 14, {"a": 1, "s": 2}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
+            sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h"),
+            sala(72, 10, 19, 16, {"a": 2, "c": 1, "g": 1},
+                 pilares=[(5, 4), (13, 4), (5, 11), (13, 11), (9, 7)]),
+            sala(99, 12, 20, 14, {"a": 1, "g": 2, "c": 2, "b": 2}, pilares=[(6, 5), (13, 5), (6, 8), (13, 8)],
+                 portal=True),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4)]),
+    "1-4": dict(
+        titulo="Trono do Rei Esquecido", largura=108, altura=34, seed=44,
+        salas=[
+            sala(3, 12, 11, 10, inicio=True),
+            sala(21, 9, 17, 15, {"s": 3, "c": 2, "a": 1}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
+            sala(45, 11, 12, 11, itens="hh"),
+            sala(64, 3, 39, 26, pilares=[(7, 6), (7, 19), (31, 6), (31, 19), (19, 5), (19, 20)],
+                 chefe=(27, 13), portal=True),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3)]),
+}
+
+
+def gerar(nome, cfg):
+    W, H = cfg["largura"], cfg["altura"]
+    g = [["#"] * W for _ in range(H)]
+    rng = random.Random(cfg["seed"])
+    salas = cfg["salas"]
+    for s in salas:
+        for y in range(s["y"], s["y"] + s["h"]):
+            for x in range(s["x"], s["x"] + s["w"]):
+                g[y][x] = "."
+    portas = []
+    for ia, ib in cfg["ligacoes"]:
+        a, b = salas[ia], salas[ib]
+        if b["x"] >= a["x"] + a["w"] + 3:  # horizontal
+            y0, y1 = max(a["y"], b["y"]), min(a["y"] + a["h"], b["y"] + b["h"]) - 1
+            cy = (y0 + y1 - 1) // 2
+            assert y0 <= cy and cy + 1 <= y1, (nome, ia, ib)
+            xa, xb = a["x"] + a["w"], b["x"] - 1
+            for x in range(xa, xb + 1):
+                for dy in (0, 1):
+                    g[cy + dy][x] = "."
+            for x in (xa, xb):
+                for dy in (0, 1):
+                    g[cy + dy][x] = "D"
+                    portas.append((x, cy + dy))
+        else:  # vertical (a em cima, b embaixo ou o contrário)
+            if b["y"] < a["y"]:
+                a, b = b, a
+            assert b["y"] >= a["y"] + a["h"] + 3, (nome, ia, ib)
+            x0, x1 = max(a["x"], b["x"]), min(a["x"] + a["w"], b["x"] + b["w"]) - 1
+            cx = (x0 + x1 - 1) // 2
+            assert x0 <= cx and cx + 1 <= x1, (nome, ia, ib)
+            ya, yb = a["y"] + a["h"], b["y"] - 1
+            for y in range(ya, yb + 1):
+                for dx in (0, 1):
+                    g[y][cx + dx] = "."
+            for y in (ya, yb):
+                for dx in (0, 1):
+                    g[y][cx + dx] = "D"
+                    portas.append((cx + dx, y))
+
+    def perto_porta(x, y, r):
+        return any(abs(x - px) + abs(y - py) < r for px, py in portas)
+
+    for s in salas:
+        for dx, dy in s["pilares"]:
+            g[s["y"] + dy][s["x"] + dx] = "o"
+        # tochas na parede de cima
+        for x in range(s["x"] + 2, s["x"] + s["w"] - 1, 5):
+            if g[s["y"] - 1][x] == "#" and not perto_porta(x, s["y"] - 1, 3):
+                g[s["y"] - 1][x] = "t"
+    for s in salas:
+        livres = [(x, y) for y in range(s["y"] + 1, s["y"] + s["h"] - 1)
+                  for x in range(s["x"] + 1, s["x"] + s["w"] - 1)
+                  if g[y][x] == "." and not perto_porta(x, y, 5)]
+        if s["inicio"]:
+            g[s["y"] + s["h"] // 2][s["x"] + 3] = "P"
+        escolhidos = []
+
+        def sorteia(letra):
+            rng.shuffle(livres)
+            for (x, y) in livres:
+                if g[y][x] != ".":
+                    continue
+                if any(abs(x - ex) + abs(y - ey) < 4 for ex, ey in escolhidos):
+                    continue
+                if s["portal"] and x >= s["x"] + s["w"] - 6:
+                    continue
+                g[y][x] = letra
+                escolhidos.append((x, y))
+                return
+            raise RuntimeError(f"{nome}: sem espaço para {letra}")
+
+        for letra, qtd in s["inimigos"].items():
+            for _ in range(qtd):
+                sorteia(letra)
+        for letra in s["itens"]:
+            sorteia(letra)
+        if s["chefe"]:
+            cx, cy = s["x"] + s["chefe"][0], s["y"] + s["chefe"][1]
+            g[cy][cx] = "R"
+        if s["portal"]:
+            px = s["x"] + s["w"] - 4
+            py = s["y"] + s["h"] // 2 - 1
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    g[py + dy][px + dx] = "X"
+    # validação: tudo precisa ser alcançável a partir do início, sem atravessar paredes
+    inicio = next((x, y) for y in range(H) for x in range(W) if g[y][x] == "P")
+    visto = {inicio}
+    fila = deque([inicio])
+    while fila:
+        x, y = fila.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            v = (x + dx, y + dy)
+            if v not in visto and 0 <= v[0] < W and 0 <= v[1] < H and g[v[1]][v[0]] not in "#to":
+                visto.add(v)
+                fila.append(v)
+    for y in range(H):
+        for x in range(W):
+            if g[y][x] not in "#to" and (x, y) not in visto:
+                raise RuntimeError(f"{nome}: tile inalcançável em {(x, y)} ({g[y][x]!r})")
+    cab = (f"; Fase {nome} - {cfg['titulo']}\n"
+           ";   # parede  t tocha  o pilar  . chão  P início  D porta  X portal  h coração\n"
+           ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe\n")
+    texto = cab + "\n".join("".join(l) for l in g) + "\n"
+    os.makedirs(SAIDA, exist_ok=True)
+    with open(os.path.join(SAIDA, f"{nome}.txt"), "w", encoding="utf-8") as f:
+        f.write(texto)
+    cont = {}
+    for linha in g:
+        for c in linha:
+            if c in "sbgcaR":
+                cont[c] = cont.get(c, 0) + 1
+    return cont
+
+
+def main():
+    for nome, cfg in FASES.items():
+        cont = gerar(nome, cfg)
+        print(f"  {nome}  {cfg['titulo']:<26} {cfg['largura']}x{cfg['altura']} tiles  inimigos: {cont}")
+
+
+if __name__ == "__main__":
+    main()
