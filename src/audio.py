@@ -17,9 +17,14 @@ NOMES = ("passo", "espada", "acerto", "dano", "moeda", "flecha", "magia", "uivo"
          "morte_inimigo", "esp_escudo", "esp_nova", "esp_cura", "esp_chuva", "beno", "onda")
 
 # volume de cada som (0 a 1); passos bem baixinhos para não cansar
-VOLUMES = {"passo": 0.3, "clique": 0.6, "acerto": 0.55, "moeda": 0.5, "morte_inimigo": 0.6}
-PADRAO = 0.75
-VOLUME_MUSICA = 0.5
+VOLUMES = {"passo": 0.18, "clique": 0.45, "acerto": 0.35, "moeda": 0.35, "morte_inimigo": 0.4,
+           "atq_cavaleiro": 0.38, "atq_mago": 0.34, "atq_druida": 0.38, "atq_arqueiro": 0.38,
+           "atq_metamorfo": 0.38, "atq_lobo": 0.38, "espada": 0.4, "magia": 0.4, "flecha": 0.4}
+PADRAO = 0.5
+VOLUME_MUSICA = 0.28
+# intervalo mínimo (ms) entre dois sons iguais: evita "metralhadora" de sons que satura
+INTERVALO = {"passo": 200, "acerto": 90, "moeda": 80, "morte_inimigo": 120, "dano": 250}
+INTERVALO_PADRAO = 70
 
 
 class Audio:
@@ -29,10 +34,11 @@ class Audio:
         self.ativo = False
         self.mudo = False
         self.faixa = None
+        self.ultimo = {}
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=22050, channels=1)
-            pygame.mixer.set_num_channels(20)
+            pygame.mixer.set_num_channels(10)
             for nome in NOMES:
                 try:
                     self.sons[nome] = pygame.mixer.Sound(recursos.caminho("sons", f"{nome}.ogg"))
@@ -56,6 +62,10 @@ class Audio:
 
     def tocar(self, nome):
         if self.ativo and opcoes.som and not self.mudo and nome in self.sons:
+            agora = pygame.time.get_ticks()
+            if agora - self.ultimo.get(nome, -9999) < INTERVALO.get(nome, INTERVALO_PADRAO):
+                return
+            self.ultimo[nome] = agora
             self.sons[nome].play()
 
     def musica(self, nome):
