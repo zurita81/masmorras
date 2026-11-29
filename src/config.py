@@ -23,3 +23,6 @@ TECLAS_PERSONAGEM = {
     pygame.K_4: "arqueiro",
     pygame.K_5: "metamorfo",
 }
+
+# Preenchido automaticamente pelo GitHub a cada publicação (mostra qual versão está rodando)
+VERSAO = "dev"

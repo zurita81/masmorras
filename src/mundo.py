@@ -431,28 +431,28 @@ class Mundo:
                 k = 1 - i / r
                 pygame.draw.circle(s, tuple(int(c * k * k) for c in cor), (r, r), i)
             return s
-        return dict(jogador=grad(130, 200), tocha=[grad(r, 170) for r in (60, 64, 58)],
+        return dict(jogador=grad(65, 200), tocha=[grad(r, 170) for r in (30, 32, 29)],
                     brilho=brilho(46, (70, 34, 8)))
 
     def _iluminar(self, tela, cx, cy):
-        escuro = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        """Escuridão com buracos de luz, calculada na METADE da resolução (4x mais rápido)."""
+        escuro = pygame.Surface((LARGURA // 2, ALTURA // 2), pygame.SRCALPHA)
         escuro.fill((8, 5, 16, 120))
         j = self.jogador
         L = self._luz
-        px, py = j.rect.centerx - cx, j.rect.bottom - 12 - cy
-        escuro.blit(L["jogador"], (px - 130, py - 130), special_flags=pygame.BLEND_RGBA_SUB)
+        px, py = (j.rect.centerx - cx) // 2, (j.rect.bottom - 12 - cy) // 2
+        escuro.blit(L["jogador"], (px - 65, py - 65), special_flags=pygame.BLEND_RGBA_SUB)
         for (tx, ty) in self.nivel.tochas:
             x, y = tx * TAM + 8 - cx, ty * TAM + 10 - cy
             if -80 < x < LARGURA + 80 and -80 < y < ALTURA + 80:
                 img = L["tocha"][(self.tempo // 6 + tx) % 3]
                 r = img.get_width() // 2
                 tela.blit(L["brilho"], (x - 46, y - 40), special_flags=pygame.BLEND_RGB_ADD)
-                escuro.blit(img, (x - r, y - r), special_flags=pygame.BLEND_RGBA_SUB)
-        # inimigos e projéteis também iluminam um pouco
+                escuro.blit(img, (x // 2 - r, y // 2 - r), special_flags=pygame.BLEND_RGBA_SUB)
         for p in self.proj:
-            x, y = int(p.x - cx), int(p.y - cy)
-            escuro.blit(L["tocha"][2], (x - 58, y - 58), special_flags=pygame.BLEND_RGBA_SUB)
-        tela.blit(escuro, (0, 0))
+            x, y = int(p.x - cx) // 2, int(p.y - cy) // 2
+            escuro.blit(L["tocha"][2], (x - 29, y - 29), special_flags=pygame.BLEND_RGBA_SUB)
+        tela.blit(pygame.transform.scale(escuro, (LARGURA, ALTURA)), (0, 0))
 
     # ---------- desenho ----------
     def desenhar(self, tela):

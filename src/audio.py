@@ -4,6 +4,7 @@ Quer usar sua própria música? Troque assets/musica/menu.ogg, masmorra.ogg ou c
 (também funciona com .mp3: coloque o arquivo com o mesmo nome).
 """
 import os
+import sys
 
 import pygame
 
@@ -35,9 +36,14 @@ class Audio:
         self.mudo = False
         self.faixa = None
         self.ultimo = {}
+        self.som_musica = None
+        self.web = sys.platform == "emscripten"
         try:
             if not pygame.mixer.get_init():
-                pygame.mixer.init(frequency=22050, channels=1)
+                if sys.platform == "emscripten":   # navegador/celular: buffer grande evita chiado
+                    pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=4096)
+                else:
+                    pygame.mixer.init(frequency=22050, channels=1)
             pygame.mixer.set_num_channels(10)
             for nome in NOMES:
                 try:
@@ -54,9 +60,11 @@ class Audio:
         for nome, som in self.sons.items():
             som.set_volume(self.base[nome] * opcoes.volume / 10)
         if self.ativo:
+            vol = 0 if (self.mudo or not opcoes.som) else VOLUME_MUSICA * opcoes.musica / 10
             try:
-                pygame.mixer.music.set_volume(0 if (self.mudo or not opcoes.som) else
-                                              VOLUME_MUSICA * opcoes.musica / 10)
+                pygame.mixer.music.set_volume(vol)
+                if self.som_musica:
+                    self.som_musica.set_volume(vol)
             except pygame.error:
                 pass
 
@@ -74,11 +82,19 @@ class Audio:
             return
         self.faixa = nome
         try:
+            if self.som_musica:
+                self.som_musica.fadeout(500)
+                self.som_musica = None
             if nome is None:
                 pygame.mixer.music.fadeout(600)
                 return
             for ext in (".ogg", ".mp3"):
                 caminho = recursos.caminho("musica", nome + ext)
+                if os.path.exists(caminho) and self.web:
+                    self.som_musica = pygame.mixer.Sound(caminho)   # carrega inteira na memória
+                    self.aplicar_volume()
+                    self.som_musica.play(-1, fade_ms=800)
+                    return
                 if os.path.exists(caminho):
                     pygame.mixer.music.load(caminho)
                     self.aplicar_volume()

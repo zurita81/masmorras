@@ -195,6 +195,8 @@ class Titulo(Cena):
             pygame.draw.line(tela, OURO, (px, py), (px + 4 * dx, py))
             pygame.draw.line(tela, OURO, (px, py), (px, py + 4 * dy))
         import salvar
+        from config import VERSAO
+        ui.texto(tela, "v" + VERSAO, (4, ALTURA - 12), (90, 80, 96), 12, sombra=False)
         ui.texto(tela, f"Gemas: {salvar.dados['gemas']}", (LARGURA - 8, 6), (130, 210, 255), 18, direita=True)
         if app_retrato(tela):
             ui.texto(tela, t("gire"), (LARGURA // 2, 4), (255, 200, 120), 16, centro=True)

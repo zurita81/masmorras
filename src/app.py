@@ -63,20 +63,40 @@ class App:
         cena._toque_ativo = self.controle.toque_ativo
 
 
+_ultimo_web = [None]
+
+
+def _css(el, **estilo):
+    for k, v in estilo.items():
+        try:
+            setattr(el.style, k, v)
+        except Exception:
+            pass
+
+
 def _ajustar_web(janela, forcar=False):
-    """No navegador: o canvas ocupa a janela inteira (quase tela cheia) e acompanha mudanças de tamanho."""
+    """No navegador: o canvas é 480x270 vezes 2 ou 3 (pixels nítidos e leve para o celular),
+    e o CSS o estica para ocupar a maior área possível da janela, centralizado."""
     try:
         import platform
-        w, h = int(platform.window.innerWidth), int(platform.window.innerHeight)
+        iw, ih = int(platform.window.innerWidth), int(platform.window.innerHeight)
+        if iw < 100 or ih < 100:
+            return janela
+        doc = platform.window.document
         if forcar:
-            platform.window.document.body.style.background = "#000"
-            platform.window.document.body.style.margin = "0"
-            platform.window.document.body.style.overflow = "hidden"
-            st = platform.window.document.getElementById("canvas").style
-            st.position, st.left, st.top = "fixed", "0px", "0px"
-            st.width, st.height = "100vw", "100vh"
-        if w > 100 and h > 100 and (forcar or (w, h) != janela.get_size()):
-            return pygame.display.set_mode((w, h))
+            _css(doc.body, background="#000", margin="0px", overflow="hidden")
+        el = doc.querySelector("canvas")
+        prop = LARGURA / ALTURA
+        if iw / ih > prop:
+            ch, cw = ih, ih * prop
+        else:
+            cw, ch = iw, iw / prop
+        _css(el, position="fixed", left=f"{(iw - cw) / 2}px", top=f"{(ih - ch) / 2}px",
+             width=f"{cw}px", height=f"{ch}px", imageRendering="pixelated", background="#000")
+        k = 3 if cw >= 1000 else 2
+        tam = (LARGURA * k, ALTURA * k)
+        if janela.get_size() != tam:
+            return pygame.display.set_mode(tam)
     except Exception:
         pass
     return janela
@@ -138,6 +158,8 @@ async def _jogar(max_quadros=None, bot=None):
     app._trocar()
     app.fade = 1.0
     quadros = 0
+    lento = False
+    esc, off, jtam = 1.0, (0, 0), janela.get_size()
     while app.rodando:
         app.controle.novo_quadro()
         for ev in pygame.event.get():
@@ -152,11 +174,13 @@ async def _jogar(max_quadros=None, bot=None):
         if bot:
             bot(app, quadros)
         if web and quadros % 30 == 0:
-            janela = _ajustar_web(janela)
+            janela = _ajustar_web(janela, forcar=(quadros % 300 == 0))
         app._ligar(app.cena)
         if app.fase_fade != "saindo":
             app.cena.atualizar(app)
-        app.cena.desenhar(tela)
+        pular = lento and quadros % 2 == 1   # aparelho fraco: desenha 1 quadro sim, 1 não (a lógica continua)
+        if not pular:
+            app.cena.desenhar(tela)
         # fade entre telas
         if app.fase_fade == "saindo":
             app.fade = min(1.0, app.fade + app._vel)
@@ -164,15 +188,18 @@ async def _jogar(max_quadros=None, bot=None):
                 app._trocar()
         elif app.fade > 0:
             app.fade = max(0.0, app.fade - app._vel)
-        if app.fade > 0:
-            tela.fill((0, 0, 0, 0)) if False else None
+        if app.fade > 0 and not pular:
             veu = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
             veu.fill((0, 0, 0, int(255 * app.fade)))
             tela.blit(veu, (0, 0))
-        esc, off, jtam = _apresentar(janela, tela)
-        app.controle.definir_janela(jtam, esc, off)
-        pygame.display.flip()
+        if not pular:
+            esc, off, jtam = _apresentar(janela, tela)
+            app.controle.definir_janela(jtam, esc, off)
+            pygame.display.flip()
         relogio.tick(FPS)
+        if quadros % 30 == 29:
+            fps = relogio.get_fps()
+            lento = 0 < fps < 44
         await asyncio.sleep(0)
         quadros += 1
         if max_quadros and quadros >= max_quadros:

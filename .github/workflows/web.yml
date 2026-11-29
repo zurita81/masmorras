@@ -35,6 +35,7 @@ jobs:
           cp main.py web/masmorras/
           cp -r src assets web/masmorras/
           find web -name __pycache__ -prune -exec rm -rf {} +
+          sed -i "s/VERSAO = \"dev\"/VERSAO = \"${GITHUB_SHA::7}\"/" web/masmorras/src/config.py
 
       - name: Compilar para a web
         run: python -m pygbag --build web/masmorras
