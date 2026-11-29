@@ -62,10 +62,44 @@ class App:
 
 
 async def principal(max_quadros=None, bot=None):
+    try:
+        await _jogar(max_quadros, bot)
+    except Exception:
+        import traceback
+        await _mostrar_erro(traceback.format_exc())
+
+
+async def _mostrar_erro(texto):
+    """Se algo quebrar (principalmente no navegador), mostra o erro na tela para facilitar o conserto."""
+    print(texto)
+    if not pygame.get_init():
+        pygame.init()
+    janela = pygame.display.get_surface() or pygame.display.set_mode((960, 540))
+    fonte = pygame.font.Font(None, max(14, janela.get_width() // 34))
+    linhas = []
+    for l in texto.splitlines()[-18:]:
+        while len(l) > 46:
+            linhas.append(l[:46])
+            l = l[46:]
+        linhas.append(l)
+    for _ in range(100000):
+        janela.fill((40, 0, 0))
+        for i, l in enumerate(linhas[-26:]):
+            janela.blit(fonte.render(l, True, (255, 230, 200)), (6, 6 + i * fonte.get_linesize()))
+        pygame.display.flip()
+        await asyncio.sleep(0.1)
+        if any(e.type == pygame.QUIT for e in pygame.event.get()):
+            return
+
+
+async def _jogar(max_quadros=None, bot=None):
     pygame.init()
     janela = pygame.display.set_mode((LARGURA * ESCALA_JANELA, ALTURA * ESCALA_JANELA), pygame.RESIZABLE)
     pygame.display.set_caption(t("titulo"))
     tela = pygame.Surface((LARGURA, ALTURA))
+    janela.fill((20, 14, 24))
+    pygame.display.flip()
+    await asyncio.sleep(0)
     relogio = pygame.time.Clock()
     from cenas import Titulo
     app = App()
