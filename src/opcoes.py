@@ -11,3 +11,21 @@ class Opcoes:
 
 
 opcoes = Opcoes()
+
+
+def alternar_tela_cheia():
+    """Tela cheia no PC (pygame) e no navegador (API do browser). Nunca derruba o jogo."""
+    import sys
+    try:
+        if sys.platform == "emscripten":
+            import platform
+            doc = platform.window.document
+            if doc.fullscreenElement:
+                doc.exitFullscreen()
+            else:
+                doc.documentElement.requestFullscreen()
+        else:
+            import pygame
+            pygame.display.toggle_fullscreen()
+    except Exception:
+        pass

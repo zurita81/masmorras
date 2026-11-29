@@ -9,7 +9,7 @@ import recursos
 from classes import CLASSES, ORDEM
 from config import ALTURA, LARGURA
 from idiomas import t
-from opcoes import opcoes
+from opcoes import alternar_tela_cheia, opcoes
 import ui
 from ui import BRANCO, CINZA, OURO, OURO_ESC
 
@@ -144,7 +144,7 @@ class Titulo(Cena):
         self.brasas = [b for b in self.brasas if b[4] > 0]
         for x, y in app.controle.toques:
             if self.b_fs.collidepoint(x, y):
-                pygame.display.toggle_fullscreen()
+                alternar_tela_cheia()
                 app.audio.tocar("clique")
                 return
         r = self.menu.atualizar(app.controle, app)
@@ -335,7 +335,7 @@ class TelaOpcoes(Cena):
             app.audio.aplicar_volume()
         elif k == "tela_cheia" and d == 0:
             opcoes.tela_cheia = not opcoes.tela_cheia
-            pygame.display.toggle_fullscreen()
+            alternar_tela_cheia()
         elif k == "toque":
             ordem = ["auto", "ligado", "desligado"]
             opcoes.toque = ordem[(ordem.index(opcoes.toque) + (d or 1)) % 3]

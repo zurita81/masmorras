@@ -11,6 +11,7 @@ import pygame
 from audio import Audio
 from config import ALTURA, ESCALA_JANELA, FPS, LARGURA
 from entrada import Controle
+from opcoes import alternar_tela_cheia
 from idiomas import t
 
 
@@ -143,7 +144,7 @@ async def _jogar(max_quadros=None, bot=None):
             if ev.type == pygame.QUIT:
                 app.rodando = False
             elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_F11:
-                pygame.display.toggle_fullscreen()
+                alternar_tela_cheia()
             elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_m:
                 app.audio.alternar_mudo()
             else:
