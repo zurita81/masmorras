@@ -363,7 +363,7 @@ class Abertura(Cena):
         if os.path.exists(arq):
             try:
                 img = pygame.image.load(arq).convert_alpha()
-                esc = min(110 / img.get_width(), 110 / img.get_height())
+                esc = min(118 / img.get_width(), 118 / img.get_height())
                 self.logo = pygame.transform.smoothscale(img, (int(img.get_width() * esc), int(img.get_height() * esc)))
             except pygame.error:
                 self.logo = None
@@ -409,7 +409,7 @@ class Abertura(Cena):
         s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
         if self.i == 0:
             if self.logo:
-                s.blit(self.logo, ((LARGURA - self.logo.get_width()) // 2, 36))
+                s.blit(self.logo, ((LARGURA - self.logo.get_width()) // 2, 26))
             else:
                 self._emblema(s, LARGURA // 2, 96)
             ui.texto(s, "apresenta", (LARGURA // 2, 160), CINZA, 18, centro=True)

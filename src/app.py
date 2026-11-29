@@ -18,8 +18,8 @@ def _apresentar(janela, tela):
     """Amplia a tela interna para a janela, mantendo a proporção (barras pretas)."""
     jw, jh = janela.get_size()
     esc = min(jw / LARGURA, jh / ALTURA)
-    if esc >= 1 and sys.platform != "emscripten":
-        esc = int(esc)  # no PC: escala inteira = pixels nítidos; na web preenche a tela toda
+    if esc >= 1 and int(esc) >= esc * 0.92 and sys.platform != "emscripten":
+        esc = int(esc)  # escala inteira = pixels nítidos; senão preenche a janela (fração)
     tam = (max(1, int(LARGURA * esc)), max(1, int(ALTURA * esc)))
     off = ((jw - tam[0]) // 2, (jh - tam[1]) // 2)
     janela.fill((0, 0, 0))
@@ -62,6 +62,25 @@ class App:
         cena._toque_ativo = self.controle.toque_ativo
 
 
+def _ajustar_web(janela, forcar=False):
+    """No navegador: o canvas ocupa a janela inteira (quase tela cheia) e acompanha mudanças de tamanho."""
+    try:
+        import platform
+        w, h = int(platform.window.innerWidth), int(platform.window.innerHeight)
+        if forcar:
+            platform.window.document.body.style.background = "#000"
+            platform.window.document.body.style.margin = "0"
+            platform.window.document.body.style.overflow = "hidden"
+            st = platform.window.document.getElementById("canvas").style
+            st.position, st.left, st.top = "fixed", "0px", "0px"
+            st.width, st.height = "100vw", "100vh"
+        if w > 100 and h > 100 and (forcar or (w, h) != janela.get_size()):
+            return pygame.display.set_mode((w, h))
+    except Exception:
+        pass
+    return janela
+
+
 async def principal(max_quadros=None, bot=None):
     try:
         await _jogar(max_quadros, bot)
@@ -95,6 +114,7 @@ async def _mostrar_erro(texto):
 
 async def _jogar(max_quadros=None, bot=None):
     pygame.init()
+    web = sys.platform == "emscripten"
     esc0 = ESCALA_JANELA
     try:   # no PC, abre com a maior janela inteira que cabe na tela
         dw, dh = pygame.display.get_desktop_sizes()[0]
@@ -102,6 +122,8 @@ async def _jogar(max_quadros=None, bot=None):
     except Exception:
         pass
     janela = pygame.display.set_mode((LARGURA * esc0, ALTURA * esc0), pygame.RESIZABLE)
+    if web:
+        janela = _ajustar_web(janela, forcar=True)
     pygame.display.set_caption(t("titulo"))
     tela = pygame.Surface((LARGURA, ALTURA))
     janela.fill((20, 14, 24))
@@ -128,6 +150,8 @@ async def _jogar(max_quadros=None, bot=None):
                 app.controle.evento(ev)
         if bot:
             bot(app, quadros)
+        if web and quadros % 30 == 0:
+            janela = _ajustar_web(janela)
         app._ligar(app.cena)
         if app.fase_fade != "saindo":
             app.cena.atualizar(app)
