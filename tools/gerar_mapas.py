@@ -37,7 +37,7 @@ FASES = {
     "1-2": dict(
         titulo="Catacumbas", largura=100, altura=48, seed=22,
         salas=[
-            sala(3, 4, 12, 10, inicio=True, mercador=(8, 4)),
+            sala(3, 4, 12, 10, inicio=True),
             sala(22, 3, 17, 13, {"s": 3, "b": 2}, pilares=[(5, 4), (11, 4), (5, 8), (11, 8)]),
             sala(48, 6, 17, 14, {"g": 2, "s": 2}, pilares=[(8, 4), (8, 9)]),
             sala(48, 28, 17, 12, {"c": 2, "g": 1, "b": 2}, itens="h", pilares=[(4, 5), (12, 5)]),
@@ -48,9 +48,9 @@ FASES = {
     "1-3": dict(
         titulo="Salão das Armaduras", largura=124, altura=38, seed=33,
         salas=[
-            sala(3, 14, 12, 10, inicio=True, mercador=(8, 4)),
+            sala(3, 14, 12, 10, inicio=True),
             sala(22, 11, 17, 14, {"a": 1, "s": 2}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
-            sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h"),
+            sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h", mercador=(9, 12)),
             sala(72, 10, 19, 16, {"a": 2, "c": 1, "g": 1},
                  pilares=[(5, 4), (13, 4), (5, 11), (13, 11), (9, 7)]),
             sala(99, 12, 20, 14, {"a": 1, "g": 2, "c": 2, "b": 2}, pilares=[(6, 5), (13, 5), (6, 8), (13, 8)],
