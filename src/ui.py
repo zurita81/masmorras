@@ -9,6 +9,7 @@ SANGUE = (190, 40, 56)
 FUNDO_BOTAO = (30, 22, 34)
 
 _fontes = {}
+_desl = {}   # deslocamento vertical que alinha o topo das letras ao da fonte antiga
 _cache_grande = {}
 
 
@@ -18,10 +19,15 @@ def fonte(tam):
         # VT323 (fonte pixel, licença OFL): nítida e legível em tamanhos pequenos
         try:
             import recursos
-            f = pygame.font.Font(recursos.caminho("fontes", "VT323-Regular.ttf"), max(12, 2 * round(tam * 1.1 / 2)))
+            f = pygame.font.Font(recursos.caminho("fontes", "VT323-Regular.ttf"), max(12, 2 * round(tam * 0.86 / 2)))
         except Exception:
             f = pygame.font.Font(None, tam)
         _fontes[tam] = f
+        try:
+            topo = f.render("H", False, (255, 255, 255)).get_bounding_rect().top
+            _desl[tam] = topo - round(tam * 0.06)
+        except Exception:
+            _desl[tam] = 0
     return f
 
 
@@ -29,6 +35,7 @@ def texto(tela, s, pos, cor=OURO, tam=18, centro=False, sombra=True, direita=Fal
     f = fonte(tam)
     img = f.render(s, False, cor)
     x, y = pos
+    y -= _desl.get(tam, 0)
     if centro:
         x -= img.get_width() // 2
     elif direita:

@@ -424,9 +424,9 @@ class Mundo:
         rar = RARIDADE.get(ac.id, 0)
         cor = RARIDADE_COR[rar]
         pygame.draw.rect(tela, cor, r, 1)
-        ui.texto(tela, nova[1], (r.x + 6, r.y + 4), cor, 15)
-        ui.texto(tela, RARIDADE_NOME[rar], (r.right - 6, r.y + 5), cor, 12, direita=True)
-        ui.texto(tela, nova[2], (r.x + 6, r.y + 18), (190, 180, 170), 12, sombra=False)
+        ui.texto(tela, nova[1], (r.x + 6, r.y + 4), cor, 19)
+        ui.texto(tela, RARIDADE_NOME[rar], (r.right - 6, r.y + 5), cor, 16, direita=True)
+        ui.texto(tela, nova[2], (r.x + 6, r.y + 18), (190, 180, 170), 16, sombra=False)
 
         def linha(x, y, nome, novo, velho, fmt="%g"):
             seta, cc = ("", (220, 220, 220))
@@ -434,7 +434,7 @@ class Mundo:
                 seta, cc = " +", (110, 235, 130)
             elif novo < velho - 1e-6:
                 seta, cc = " -", (240, 100, 100)
-            ui.texto(tela, f"{nome} {fmt % novo}{seta}", (x, y), cc, 12, sombra=False)
+            ui.texto(tela, f"{nome} {fmt % novo}{seta}", (x, y), cc, 16, sombra=False)
         linha(r.x + 6, r.y + 31, "Dano", en["dano"], ea["dano"])
         linha(r.x + 84, r.y + 31, "Vel", en["vel"], ea["vel"], "%g/s")
         linha(r.x + 160, r.y + 31, "Alcance", en["alcance"], ea["alcance"])
@@ -442,10 +442,10 @@ class Mundo:
             linha(r.x + 250, r.y + 31, "Tiros", en["tiros"], ea["tiros"])
         ef = ", ".join(en["efeitos"]) or "Sem efeito"
         cores = {"Fogo": (255, 150, 60), "Veneno": (120, 230, 100), "Sangue": (230, 70, 90), "Gelo": (150, 215, 255)}
-        ui.texto(tela, "Efeito: " + ef, (r.x + 6, r.y + 44), cores.get(en["efeitos"][0], (230, 215, 120)) if en["efeitos"] else (150, 150, 150), 12, sombra=False)
-        ui.texto(tela, f"Atual: {atual[1] if atual else '-'}", (r.x + 6, r.y + 57), (140, 135, 150), 12, sombra=False)
+        ui.texto(tela, "Efeito: " + ef, (r.x + 6, r.y + 44), cores.get(en["efeitos"][0], (230, 215, 120)) if en["efeitos"] else (150, 150, 150), 16, sombra=False)
+        ui.texto(tela, f"Atual: {atual[1] if atual else '-'}", (r.x + 6, r.y + 57), (140, 135, 150), 16, sombra=False)
         tecla = "TOQUE AQUI para trocar" if self._toque else "[F] / [Q] / Enter: trocar"
-        ui.texto(tela, tecla, (r.right - 6, r.y + 57), (255, 230, 140), 12, direita=True, sombra=False)
+        ui.texto(tela, tecla, (r.right - 6, r.y + 57), (255, 230, 140), 16, direita=True, sombra=False)
 
     def soltar_arma(self, x, y, arma_id=None, bonus=False):
         """Coloca uma arma no chão (aleatória da classe, diferente da atual, se não for dada)."""

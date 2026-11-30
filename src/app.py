@@ -84,14 +84,17 @@ def _ajustar_web(janela, forcar=False):
             return janela
         doc = platform.window.document
         if forcar:
-            _css(doc.body, background="#000", margin="0px", overflow="hidden")
+            _css(doc.body, background="#000", margin="0px", padding="0px", overflow="hidden")
+            _css(doc.documentElement, background="#000", margin="0px", padding="0px", overflow="hidden")
         el = doc.querySelector("canvas")
         prop = LARGURA / ALTURA
         if iw / ih > prop:
             ch, cw = ih, ih * prop
         else:
             cw, ch = iw, iw / prop
-        _css(el, position="fixed", left=f"{(iw - cw) / 2}px", top=f"{(ih - ch) / 2}px",
+        # inset 0 + margin auto centraliza sempre, mesmo que o modelo do pygbag tenha margens/transform próprios
+        _css(el, position="fixed", left="0px", top="0px", right="0px", bottom="0px", margin="auto",
+             padding="0px", border="0px", transform="none", maxWidth="none", maxHeight="none",
              width=f"{cw}px", height=f"{ch}px", imageRendering="pixelated", background="#000")
         k = 3 if cw >= 1000 else 2
         tam = (LARGURA * k, ALTURA * k)
