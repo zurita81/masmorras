@@ -45,12 +45,15 @@ def _quadros(slug):
 
 
 class Inimigo(Corpo):
+    DIF = (1.0, 1.0, 1.0)   # (vida, velocidade, ritmo de ataque) – definido pelo Mundo conforme a fase
+
     def __init__(self, tipo, x, y, regiao=None):
         d = DEFS[tipo]
         super().__init__(x, y, d["larg"], d["alt"])
         self.tipo, self.d = tipo, d
-        self.hp = self.hp_max = d["hp"]
-        self.vel = d["vel"]
+        hpm, velm, _ = Inimigo.DIF
+        self.hp = self.hp_max = max(1, round(d["hp"] * hpm)) if tipo != "rei" else d["hp"] * (1.0 + (hpm - 1) * 0.6)
+        self.vel = d["vel"] * velm
         self.regiao = regiao
         self.vivo = True
         self.estado = "surgindo"
@@ -62,6 +65,7 @@ class Inimigo(Corpo):
         self.mira = (1.0, 0.0)
         self.direita = True
         self.preso = 0          # enraizado pelo druida
+        self.status = {}        # fogo / veneno / sangue -> quadros restantes
         self.cd_contato = 0
         self.quadros = _quadros(tipo)
         self.travado = 0
@@ -89,9 +93,39 @@ class Inimigo(Corpo):
             self.vivo = False
             m.matou(self)
 
+    STATUS_COR = {"fogo": (255, 140, 40), "veneno": (110, 220, 90), "sangue": (210, 40, 60)}
+    STATUS_INT = {"fogo": 24, "veneno": 40, "sangue": 30}
+
+    def aplicar(self, efeitos):
+        for k, v in efeitos.items():
+            if v:
+                self.status[k] = max(self.status.get(k, 0), int(v))
+
+    def _status(self, m):
+        for k in list(self.status):
+            self.status[k] -= 1
+            if self.status[k] <= 0:
+                del self.status[k]
+                continue
+            if self.status[k] % self.STATUS_INT[k] == 0 and self.vivo:
+                c = self.caixa()
+                cor = self.STATUS_COR[k]
+                m.efeitos.faiscas(c.centerx, c.centery - 2, cor, 4, 0.9, 14)
+                self.hp -= 0.5
+                self.flash = 3
+                m.efeitos.texto(c.centerx, c.top - 4, "0.5", cor)
+                if self.hp <= 0:
+                    self.vivo = False
+                    m.matou(self)
+                    return
+
     # ---------- ciclo ----------
     def atualizar(self, m):
         self.tempo += 1
+        if self.status:
+            self._status(m)
+            if not self.vivo:
+                return
         if self.flash:
             self.flash -= 1
         if self.cd_contato:
@@ -162,7 +196,7 @@ class Inimigo(Corpo):
         elif self.estado == "golpe":
             self.t -= 1
             if self.t <= 0:
-                self.estado, self.recarga = "normal", d["recarga"]
+                self.estado, self.recarga = "normal", int(d["recarga"] / Inimigo.DIF[2])
 
     def _acertar(self, m, j):
         d = self.d
@@ -232,7 +266,7 @@ class Inimigo(Corpo):
         elif self.estado == "golpe":
             self.t -= 1
             if self.t <= 0:
-                self.estado, self.recarga = "normal", d["recarga"]
+                self.estado, self.recarga = "normal", int(d["recarga"] / Inimigo.DIF[2])
 
     # ---------- desenho ----------
     def _indice(self):

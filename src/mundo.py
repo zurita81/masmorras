@@ -6,6 +6,7 @@ import pygame
 
 import armas
 import salvar
+import ui
 import inimigos as ini
 import recursos
 from camera import Camera
@@ -13,7 +14,7 @@ from classes import CLASSES, NOMES_FASES
 from config import ALTURA, LARGURA, TAM
 from efeitos import Efeitos
 from jogador import Jogador
-from dados import ARMAS, ITENS_LOJA
+from dados import ARMAS, ARMAS_BAU, ITENS_LOJA, RARIDADE, RARIDADE_COR, RARIDADE_NOME, achar_arma, estatisticas, todas_armas
 from minimapa import Minimapa
 from nivel import Nivel
 from ui import fonte
@@ -85,6 +86,10 @@ class Item:
 class Mundo:
     def __init__(self, fase, sessao, audio):
         self.fase, self.sessao, self.audio = fase, sessao, audio
+        # dificuldade crescente: (vida, velocidade, ritmo de ataque), inimigos extras e ondas
+        self.dif = {"1-1": (1.0, 1.0, 1.0, 0, 1), "1-2": (1.4, 1.1, 1.15, 2, 2),
+                    "1-3": (1.8, 1.15, 1.3, 3, 3), "1-4": (2.2, 1.2, 1.4, 3, 3)}.get(fase, (1, 1, 1, 0, 1))
+        ini.Inimigo.DIF = self.dif[:3]
         self.nivel = Nivel(recursos.caminho("niveis", f"{fase}.txt"))
         x, y = self.nivel.inicio
         self.jogador = Jogador(x, y, sessao.personagem, sessao.skin, sessao.vel_mult)
@@ -94,6 +99,10 @@ class Mundo:
         self.camera = Camera(self.nivel.largura_px, self.nivel.altura_px)
         self.camera.centralizar(j.rect)
         self.inimigos, self.proj, self.itens = [], [], []
+        self.armas_chao = []
+        self._toque = False
+        self.arma_perto = None
+        self.painel_rect = pygame.Rect(84, 150, 312, 74)
         self.efeitos = Efeitos()
         self.tremor = 0
         self.tempo = 0
@@ -188,6 +197,8 @@ class Mundo:
             if e.tipo == "rei" or random.random() < 0.6:
                 a = random.random() * math.tau
                 self.itens.append(Item("moeda", c.centerx, c.centery, math.cos(a) * 1.8, math.sin(a) * 1.8))
+        if e.tipo != "rei" and random.random() < (0.16 if e.tipo == "armadura" else 0.025):
+            self.soltar_arma(c.centerx, c.centery)
         if e.tipo != "rei" and random.random() < 0.07:
             self.itens.append(Item("coracao", c.centerx, c.centery, 0.5, 0.5))
         if e.tipo == "rei":
@@ -226,6 +237,16 @@ class Mundo:
                     self.audio.tocar("onda")
                     self.aviso_txt, self.aviso_t = "Segunda onda!", 100
                     return
+                if reg.get("ondas_extra", 0) > 0:
+                    reg["ondas_extra"] -= 1
+                    sp = reg["spawns"]
+                    for letra, tx, ty in random.sample(sp, max(2, len(sp) // 2)):
+                        e = ini.criar(letra, tx * TAM + 8, ty * TAM + 12, self.regiao_ativa)
+                        self.inimigos.append(e)
+                        self.efeitos.anel(e.x, e.y - 4, 2, 18, (220, 70, 90), 40, 1)
+                    self.audio.tocar("onda")
+                    self.aviso_txt, self.aviso_t = "Última onda!", 100
+                    return
                 reg["estado"] = "limpa"
                 self.nivel.abrir(reg["portas"])
                 self.audio.tocar("sala_abre")
@@ -250,9 +271,18 @@ class Mundo:
         self.nivel.fechar(reg["portas"])
         self.audio.tocar("sala_fecha")
         self.tremor = max(self.tremor, 4)
-        sp = reg["spawns"]
+        sp = list(reg["spawns"])
         if len(sp) >= 3 and all(s[0] != "R" for s in sp):
-            extra = random.sample(sp, max(1, int(len(sp) * 0.7)))
+            # reforços: mais inimigos por sala nas fases avançadas
+            tipos = [s[0] for s in sp]
+            livres = [t for t in reg["tiles"] if t not in self.nivel.pilares and
+                      math.hypot(t[0] * TAM - self.jogador.rect.centerx, t[1] * TAM - self.jogador.rect.bottom) > 90]
+            random.shuffle(livres)
+            for t in livres[:self.dif[3]]:
+                sp.append((random.choice(tipos), t[0], t[1]))
+            reg["spawns"] = sp
+            reg["ondas_extra"] = self.dif[4] - 2
+            extra = random.sample(sp, max(1, int(len(sp) * (0.7 if self.dif[4] < 3 else 0.9))))
             reg["onda2"] = [(l, x, y) for (l, x, y) in extra if all(
                 math.hypot(x * TAM - self.jogador.rect.centerx, y * TAM - self.jogador.rect.bottom) > 60 for _ in (0,))]
             reg["onda2"] = reg["onda2"] or extra[:1]
@@ -324,6 +354,7 @@ class Mundo:
         self.itens = [i for i in self.itens if i.vivo]
         self.efeitos.atualizar()
         self._interagir()
+        self._armas_chao(entrada)
         # tochas soltam brasas
         if self.tempo % 12 == 0 and self.nivel.tochas:
             tx, ty = random.choice(self.nivel.tochas)
@@ -332,7 +363,7 @@ class Mundo:
         if self.fim is None and j.vivo and self.nivel.portal_rect and self.fase != "1-4":
             if self.portal_aberto() and j.rect.colliderect(self.nivel.portal_rect):
                 self.fim = "fase"
-                self.audio.tocar("vitoria")
+                self.audio.tocar("portal")
         if self.fim == "jogo" and self.fim_t <= 0:
             pass
         self.camera.seguir(j.rect)
@@ -356,18 +387,101 @@ class Mundo:
             elif d > 48:
                 self.merc_perto = False
 
+    def _armas_chao(self, entrada):
+        j = self.jogador
+        self.arma_perto = None
+        if not j.vivo:
+            return
+        jx, jy = j.rect.centerx, j.rect.bottom - 4
+        melhor = 22
+        for ac in self.armas_chao:
+            ac.t += 1
+            if ac.recusa > 0:
+                ac.recusa -= 1
+                if ac.recusa > 0 and math.hypot(ac.x - jx, ac.y - jy) < 22:
+                    continue
+            d = math.hypot(ac.x - jx, ac.y - jy)
+            if d < melhor:
+                melhor, self.arma_perto = d, ac
+        if self.arma_perto and entrada.trocar:
+            self._trocar_arma(self.arma_perto)
+            self.arma_perto = None
+        self.armas_chao = [a for a in self.armas_chao if a.vivo]
+
+    def _desenhar_painel(self, tela):
+        ac = self.arma_perto
+        s = self.sessao
+        slug = s.personagem if s.personagem != "lobo" else "metamorfo"
+        nova = achar_arma(slug, ac.id)
+        atual = achar_arma(slug, s.arma)
+        if not nova:
+            return
+        en, ea = estatisticas(slug, nova[4], s), estatisticas(slug, atual[4] if atual else {}, s)
+        r = self.painel_rect
+        fundo = pygame.Surface(r.size, pygame.SRCALPHA)
+        fundo.fill((14, 8, 20, 225))
+        tela.blit(fundo, r.topleft)
+        rar = RARIDADE.get(ac.id, 0)
+        cor = RARIDADE_COR[rar]
+        pygame.draw.rect(tela, cor, r, 1)
+        ui.texto(tela, nova[1], (r.x + 6, r.y + 4), cor, 14)
+        ui.texto(tela, RARIDADE_NOME[rar], (r.right - 6, r.y + 5), cor, 12, direita=True)
+        ui.texto(tela, nova[2], (r.x + 6, r.y + 19), (190, 180, 170), 11, sombra=False)
+
+        def linha(x, y, nome, novo, velho, fmt="%g"):
+            seta, cc = ("", (220, 220, 220))
+            if novo > velho + 1e-6:
+                seta, cc = " +", (110, 235, 130)
+            elif novo < velho - 1e-6:
+                seta, cc = " -", (240, 100, 100)
+            ui.texto(tela, f"{nome} {fmt % novo}{seta}", (x, y), cc, 12, sombra=False)
+        linha(r.x + 6, r.y + 32, "Dano", en["dano"], ea["dano"])
+        linha(r.x + 84, r.y + 32, "Vel", en["vel"], ea["vel"], "%g/s")
+        linha(r.x + 160, r.y + 32, "Alcance", en["alcance"], ea["alcance"])
+        if en["tiros"] > 1 or ea["tiros"] > 1:
+            linha(r.x + 250, r.y + 32, "Tiros", en["tiros"], ea["tiros"])
+        ef = ", ".join(en["efeitos"]) or "Sem efeito"
+        cores = {"Fogo": (255, 150, 60), "Veneno": (120, 230, 100), "Sangue": (230, 70, 90), "Gelo": (150, 215, 255)}
+        ui.texto(tela, "Efeito: " + ef, (r.x + 6, r.y + 45), cores.get(en["efeitos"][0], (230, 215, 120)) if en["efeitos"] else (150, 150, 150), 12, sombra=False)
+        ui.texto(tela, f"Atual: {atual[1] if atual else '-'}", (r.x + 6, r.y + 58), (140, 135, 150), 11, sombra=False)
+        tecla = "TOQUE AQUI para trocar" if self._toque else "[F] / [Q] / Enter: trocar"
+        ui.texto(tela, tecla, (r.right - 6, r.y + 58), (255, 230, 140), 12, direita=True, sombra=False)
+
+    def soltar_arma(self, x, y, arma_id=None, bonus=False):
+        """Coloca uma arma no chão (aleatória da classe, diferente da atual, se não for dada)."""
+        slug = self.sessao.personagem if self.sessao.personagem != "lobo" else "metamorfo"
+        if arma_id is None:
+            pool = [a for a in todas_armas(slug) if a[0] != self.sessao.arma and a[0] != "base"]
+            peso = [3 if RARIDADE.get(a[0], 0) < 2 else (2 if RARIDADE[a[0]] == 2 else 1) for a in pool]
+            fase = {"1-1": 0, "1-2": 1, "1-3": 2, "1-4": 3}.get(self.fase, 0)
+            peso = [w * (1 + (fase if RARIDADE.get(a[0], 0) >= 2 else 0)) for w, a in zip(peso, pool)]
+            arma_id = random.choices(pool, peso)[0][0]
+        self.armas_chao.append(ArmaChao(arma_id, x, y))
+        self.efeitos.anel(x, y, 2, 20, RARIDADE_COR[RARIDADE.get(arma_id, 0)], 30, 2)
+
+    def _trocar_arma(self, ac):
+        s = self.sessao
+        slug = s.personagem if s.personagem != "lobo" else "metamorfo"
+        velha = s.arma
+        s.set_arma(ac.id)
+        ac.vivo = False
+        if velha != "base" or True:
+            self.armas_chao.append(ArmaChao(velha, ac.x, ac.y, recusa=90))
+        a = achar_arma(slug, s.arma)
+        self.audio.tocar("beno")
+        self.efeitos.faiscas(ac.x, ac.y - 6, RARIDADE_COR[RARIDADE.get(s.arma, 0)], 14, 1.6, 24)
+        self.aviso_txt, self.aviso_t = f"Equipou: {a[1]}", 110
+
     def _abrir_bau(self, b):
         b.aberto = True
         j = self.jogador
         self.audio.tocar("beno")
         self.efeitos.faiscas(b.x, b.y - 8, (255, 220, 90), 14, 1.8, 26)
         r = random.random()
-        outras = [a for a in ARMAS[self.sessao.personagem] if a[0] not in ("base", self.sessao.arma)]
-        if r < 0.4 and outras:
-            a = random.choice(outras)
-            self.sessao.set_arma(a[0])
-            self.aviso_txt, self.aviso_t = f"Arma encontrada: {a[1]}!", 180
-        elif r < 0.75:
+        if r < 0.5:
+            self.soltar_arma(b.x, b.y + 6, bonus=True)
+            self.aviso_txt, self.aviso_t = "Uma arma! Chegue perto para ver", 150
+        elif r < 0.78:
             for _ in range(random.randint(8, 14)):
                 ang = random.random() * math.tau
                 self.itens.append(Item("moeda", b.x, b.y - 6, math.cos(ang) * 1.8, math.sin(ang) * 1.8))
@@ -497,8 +611,12 @@ class Mundo:
             tela.blit(s, (j.peito[0] - r - 1 - cx, j.peito[1] - r - 1 - cy))
         for p in self.proj:
             p.desenhar(tela, cx, cy)
+        for ac in self.armas_chao:
+            ac.desenhar(tela, cx, cy, ac is self.arma_perto)
         self.efeitos.desenhar(tela, cx, cy)
         self._iluminar(tela, cx, cy)
+        if self.arma_perto:
+            self._desenhar_painel(tela)
         if self.dano_t > 0:
             if self._vig is None:
                 v = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
@@ -584,3 +702,30 @@ class Bau:
             pygame.draw.rect(tela, (140, 84, 40), (x + 1, y + 2, 14, 5))
             pygame.draw.rect(tela, (240, 190, 60), (x + 7, y + 4, 2, 4))
             pygame.draw.rect(tela, (240, 190, 60), (x + 1, y + 2, 14, 1))
+
+
+class ArmaChao:
+    """Arma caída no chão: brilha na cor da raridade; o jogador escolhe se troca."""
+    def __init__(self, id_, x, y, recusa=0):
+        self.id, self.x, self.y = id_, x, y
+        self.t = random.randint(0, 60)
+        self.vivo = True
+        self.recusa = recusa
+
+    def desenhar(self, tela, cx, cy, perto):
+        rar = RARIDADE.get(self.id, 0)
+        cor = RARIDADE_COR[rar]
+        x, y = int(self.x - cx), int(self.y - cy)
+        bob = int(math.sin(self.t / 12) * 2)
+        pygame.draw.ellipse(tela, (20, 14, 22), (x - 6, y - 1, 13, 4))
+        brilho = 70 + int(40 * math.sin(self.t / 8))
+        s = pygame.Surface((26, 26), pygame.SRCALPHA)
+        pygame.draw.circle(s, cor + (brilho,), (13, 13), 12)
+        tela.blit(s, (x - 13, y - 17 + bob))
+        pygame.draw.line(tela, (60, 40, 30), (x - 5, y - 2 + bob), (x + 5, y - 12 + bob), 3)
+        pygame.draw.line(tela, cor, (x - 4, y - 3 + bob), (x + 6, y - 13 + bob), 1)
+        pygame.draw.line(tela, (255, 255, 255), (x + 1, y - 7 + bob), (x + 4, y - 10 + bob), 1)
+        if rar >= 2 and self.t % 14 == 0:
+            tela.fill(cor, (x + random.randint(-6, 6), y - random.randint(8, 18), 1, 1))
+        if perto:
+            ui.texto(tela, "!", (x, y - 28 + bob), (255, 230, 140), 14, centro=True)

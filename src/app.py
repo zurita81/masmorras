@@ -198,7 +198,7 @@ async def _jogar(max_quadros=None, bot=None):
             pygame.display.flip()
         relogio.tick(FPS)
         if quadros % 30 == 29:
-            fps = relogio.get_fps()
+            fps = relogio.get_fps() if hasattr(relogio, "get_fps") else 60
             lento = 0 < fps < 44
         await asyncio.sleep(0)
         quadros += 1

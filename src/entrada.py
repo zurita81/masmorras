@@ -16,6 +16,7 @@ JOY_PADRAO = (70, 205)
 
 T_ATQ = (pygame.K_j, pygame.K_SPACE, pygame.K_z)
 T_ESP = (pygame.K_k, pygame.K_e, pygame.K_x, pygame.K_t, pygame.K_LSHIFT)
+T_TROCAR = (pygame.K_f, pygame.K_q, pygame.K_RETURN)
 T_PAUSA = (pygame.K_ESCAPE, pygame.K_p)
 
 
@@ -29,6 +30,7 @@ class Entrada:
     ay: float = 0.0
     atacar: bool = False
     especial: bool = False   # só no quadro em que foi apertado
+    trocar: bool = False     # trocar de arma (F/Q/Enter ou toque no painel)
     pausa: bool = False
 
 
@@ -38,6 +40,8 @@ class Controle:
         self.toques = []         # toques novos neste quadro (coordenadas internas)
         self.teclas_novas = set()
         self.especial_novo = False
+        self.trocar_novo = False
+        self.painel_trocar = None
         self.pausa_nova = False
         self.dedo_detectado = False
         self.joy = None          # (id, base_x, base_y)
@@ -69,6 +73,7 @@ class Controle:
         self.toques = []
         self.teclas_novas = set()
         self.especial_novo = False
+        self.trocar_novo = False
         self.pausa_nova = False
         self.hover_novo = False
 
@@ -81,6 +86,8 @@ class Controle:
             self.teclas_novas.add(ev.key)
             if ev.key in T_ESP:
                 self.especial_novo = True
+            if ev.key in T_TROCAR:
+                self.trocar_novo = True
             if ev.key in T_PAUSA:
                 self.pausa_nova = True
         elif ev.type == pygame.FINGERDOWN:
@@ -111,6 +118,10 @@ class Controle:
     def _descer(self, pid, x, y):
         self.toques.append((x, y))
         papel = None
+        if self.painel_trocar is not None and self.painel_trocar.collidepoint(x, y):
+            self.trocar_novo = True
+            self.ponteiros[pid] = dict(x=x, y=y, papel="painel")
+            return
         if self.toque_ativo:
             if self._dentro(BOT_PAUSA, x, y):
                 papel = "pausa"
@@ -145,6 +156,7 @@ class Controle:
             baixo=t[pygame.K_DOWN] or t[pygame.K_s],
             atacar=any(t[k] for k in T_ATQ),
             especial=self.especial_novo,
+            trocar=self.trocar_novo,
             pausa=self.pausa_nova,
         )
         for pid, p in self.ponteiros.items():

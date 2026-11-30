@@ -7,7 +7,7 @@ import ui
 from cenas import Cena, FimDeJogo, Menu, TelaOpcoes, Titulo, _quebrar_linhas
 from classes import CLASSES, FASES, NOMES_FASES, Sessao
 from config import ALTURA, LARGURA
-from dados import ARMAS, ITENS_LOJA
+from dados import ARMAS, ITENS_LOJA, achar_arma
 from idiomas import t
 from mundo import Mundo
 
@@ -66,6 +66,8 @@ class CenaJogo(Cena):
                 self._guardar()
                 app.ir_para(Titulo())
             return
+        self.mundo._toque = self._toque_ativo
+        c.painel_trocar = self.mundo.painel_rect if self.mundo.arma_perto else None
         entrada = c.ler()
         if entrada.pausa and m.fim is None:
             self.pausado = True
@@ -89,6 +91,7 @@ class CenaJogo(Cena):
             self.sessao.vida = min(self.sessao.vida_max, self.sessao.vida + 2)
             self._guardar()
             app.ir_para(CenaJogo(self.sessao))
+            app._vel = 0.045   # transição lenta: deixa o som do portal terminar
         elif m.terminou:
             self.sessao.gemas += 5
             self._guardar()
@@ -164,7 +167,8 @@ class CenaJogo(Cena):
         ui.texto(tela, str(self.sessao.moedas), (19, y - 1), ui.OURO, 16)
         ui.texto(tela, "◆ %d" % self.sessao.gemas if False else "gemas %d" % self.sessao.gemas, (50, y - 1), (130, 210, 255), 14)
         ui.texto(tela, f"{self.sessao.pontos}", (8, y + 11), (200, 190, 170), 14)
-        arma = next((a[1] for a in ARMAS[self.sessao.personagem] if a[0] == self.sessao.arma), "")
+        _a = achar_arma(self.sessao.personagem, self.sessao.arma)
+        arma = _a[1] if _a else ""
         ui.texto(tela, arma, (8, y + 23), (170, 160, 150), 13, sombra=False)
         if not self.pausado and not self.loja:
             m.minimapa.desenhar(tela, m, m.tempo)

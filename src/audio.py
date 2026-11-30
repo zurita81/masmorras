@@ -12,7 +12,7 @@ import recursos
 from opcoes import opcoes
 
 NOMES = ("passo", "espada", "acerto", "dano", "moeda", "flecha", "magia", "uivo",
-         "sala_fecha", "sala_abre", "clique", "vitoria", "derrota", "chefe",
+         "portal", "sala_fecha", "sala_abre", "clique", "vitoria", "derrota", "chefe",
          "dano_cavaleiro", "dano_mago", "dano_druida", "dano_arqueiro", "dano_metamorfo", "dano_lobo",
          "atq_cavaleiro", "atq_mago", "atq_druida", "atq_arqueiro", "atq_metamorfo", "atq_lobo",
          "morte_inimigo", "esp_escudo", "esp_nova", "esp_cura", "esp_chuva", "beno", "onda")

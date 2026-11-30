@@ -53,8 +53,7 @@ class Sessao:
         self.compras = []
 
     def set_arma(self, id_):
-        from dados import ARMAS
-        for a in ARMAS[self.personagem]:
-            if a[0] == id_:
-                self.arma, self.arma_mods = id_, dict(a[4])
-                return
+        from dados import achar_arma
+        a = achar_arma(self.personagem, id_)
+        if a:
+            self.arma, self.arma_mods = id_, dict(a[4])

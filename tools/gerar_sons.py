@@ -266,7 +266,20 @@ def onda():
     return notas([220, 165, 110], quadrada, 0.12, 4.0)
 
 
+def portal():
+    """Passagem entre fases: sopro suave que sobe e some (sem notas agudas nem corte seco)."""
+    d = 0.9
+    n = int(TAXA * d)
+    t = np.linspace(0, 1, n)
+    env = np.sin(np.pi * t) ** 2
+    sopro = passa_baixa(ruido(n), 0.06 + 0.1 * 0) * 2.2
+    tom = np.sin(2 * np.pi * np.cumsum(varredura(180, 420, d, 1.4) / TAXA)) * 0.5
+    tom2 = np.sin(2 * np.pi * np.cumsum(varredura(270, 630, d, 1.4) / TAXA)) * 0.25
+    return (sopro * 0.5 + tom + tom2) * env
+
+
 SONS = {
+    "portal": portal,
     "passo": passo, "espada": espada, "acerto": acerto, "dano": dano, "moeda": moeda,
     "flecha": flecha, "magia": magia, "uivo": uivo, "sala_fecha": sala_fecha,
     "sala_abre": sala_abre, "clique": clique, "vitoria": vitoria, "derrota": derrota,

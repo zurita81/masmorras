@@ -47,6 +47,7 @@ class Proj:
         self.acertou = set()
         self.gelo = 0
         self.vamp = 0
+        self.fx = {}
         self.vivo = True
         self.tempo = 0
 
@@ -97,6 +98,8 @@ class Proj:
                     e.levar_dano(m, self.dano, (dx, dy), self.recuo)
                     if self.gelo:
                         e.preso = max(e.preso, self.gelo)
+                    if self.fx:
+                        e.aplicar(self.fx)
                     if self.vamp:
                         from armas import _heal
                         _heal(m, m.jogador, self.vamp)

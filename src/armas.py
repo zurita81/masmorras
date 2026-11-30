@@ -37,6 +37,7 @@ def atacar(m, j):
     px, py = j.peito
     vamp = mod.get("vamp", 0)
     gelo = mod.get("gelo", 0)
+    fx = {k: mod[k] for k in ("fogo", "veneno", "sangue") if mod.get(k)}
     m.audio.tocar("atq_" + j.personagem)
     if golpe in ("espada", "garra", "mordida"):
         ang = math.atan2(my, mx)
@@ -54,6 +55,8 @@ def atacar(m, j):
                 e.levar_dano(m, dano, (dx, dy), 3.2)
                 if gelo:
                     e.preso = max(e.preso, gelo)
+                if fx:
+                    e.aplicar(fx)
                 _heal(m, j, vamp)
                 acertou = True
         cor = {"espada": (240, 240, 255), "garra": (255, 230, 200), "mordida": (255, 255, 255)}[golpe]
@@ -71,7 +74,7 @@ def atacar(m, j):
         p = Proj(px + math.cos(a) * 8, py + math.sin(a) * 8, math.cos(a) * v, math.sin(a) * v, dano, True,
                  golpe, raio=3, vida=vida, perfura=bool(mod.get("perfura")),
                  tele=0.12 if golpe == "espinho" else 0.0, recuo=2.0)
-        p.gelo, p.vamp = gelo, vamp
+        p.gelo, p.vamp, p.fx = gelo, vamp, fx
         m.proj.append(p)
     m.efeitos.faiscas(px + mx * 8, py + my * 8, p._cor(), 3, 0.8, 8)
 
