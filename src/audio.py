@@ -18,14 +18,16 @@ NOMES = ("passo", "espada", "acerto", "dano", "moeda", "flecha", "magia", "uivo"
          "morte_inimigo", "esp_escudo", "esp_nova", "esp_cura", "esp_chuva", "beno", "onda")
 
 # volume de cada som (0 a 1); passos bem baixinhos para não cansar
-VOLUMES = {"passo": 0.18, "clique": 0.45, "acerto": 0.35, "moeda": 0.35, "morte_inimigo": 0.4,
-           "atq_cavaleiro": 0.38, "atq_mago": 0.34, "atq_druida": 0.38, "atq_arqueiro": 0.38,
-           "atq_metamorfo": 0.38, "atq_lobo": 0.38, "espada": 0.4, "magia": 0.4, "flecha": 0.4}
-PADRAO = 0.5
-VOLUME_MUSICA = 0.28
+VOLUMES = {"passo": 0.12, "clique": 0.3, "acerto": 0.2, "moeda": 0.22, "morte_inimigo": 0.25,
+           "atq_cavaleiro": 0.22, "atq_mago": 0.22, "atq_druida": 0.22, "atq_arqueiro": 0.22,
+           "atq_metamorfo": 0.22, "atq_lobo": 0.22, "espada": 0.25, "magia": 0.25, "flecha": 0.25}
+PADRAO = 0.3
+VOLUME_MUSICA = 0.2
 # intervalo mínimo (ms) entre dois sons iguais: evita "metralhadora" de sons que satura
-INTERVALO = {"passo": 200, "acerto": 90, "moeda": 80, "morte_inimigo": 120, "dano": 250}
-INTERVALO_PADRAO = 70
+INTERVALO = {"passo": 200, "acerto": 110, "moeda": 80, "morte_inimigo": 120, "dano": 250}
+INTERVALO_PADRAO = 90
+PRIORIDADE = {"dano", "dano_cavaleiro", "dano_mago", "dano_druida", "dano_arqueiro", "dano_metamorfo",
+              "dano_lobo", "portal", "sala_fecha", "sala_abre", "derrota", "vitoria", "chefe", "beno"}
 
 
 class Audio:
@@ -44,7 +46,7 @@ class Audio:
                     pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=4096)
                 else:
                     pygame.mixer.init(frequency=22050, channels=1)
-            pygame.mixer.set_num_channels(10)
+            pygame.mixer.set_num_channels(8)
             for nome in NOMES:
                 try:
                     self.sons[nome] = pygame.mixer.Sound(recursos.caminho("sons", f"{nome}.ogg"))
@@ -72,6 +74,10 @@ class Audio:
         if self.ativo and opcoes.som and not self.mudo and nome in self.sons:
             agora = pygame.time.get_ticks()
             if agora - self.ultimo.get(nome, -9999) < INTERVALO.get(nome, INTERVALO_PADRAO):
+                return
+            # limitador: com muitos sons ao mesmo tempo, descarta os menos importantes (evita saturar)
+            ocupados = sum(1 for i in range(pygame.mixer.get_num_channels()) if pygame.mixer.Channel(i).get_busy())
+            if ocupados >= 5 and nome not in PRIORIDADE:
                 return
             self.ultimo[nome] = agora
             self.sons[nome].play()

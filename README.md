@@ -107,3 +107,5 @@ são sintetizados por código, no estilo retrô de 8 bits, então não têm dire
 As músicas (`assets/musica/menu.ogg`, `masmorra.ogg`, `chefe.ogg`) são compostas por código.
 Para usar uma música sua, troque o arquivo pelo seu, com o **mesmo nome** (`.ogg` ou `.mp3`),
 e use só músicas livres de direitos autorais.
+
+Fonte: VT323 (SIL Open Font License) em assets/fontes.

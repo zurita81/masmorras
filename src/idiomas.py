@@ -18,7 +18,7 @@ TEXTOS = {
         "som": "Som",
         "volume": "Volume",
         "tela_cheia": "Tela cheia",
-        "toque": "Controles de toque",
+        "toque": "Toque",
         "sim": "Sim", "nao": "Não", "ligado": "Ligado", "desligado": "Desligado", "auto": "Automático",
         "continuar": "Continuar",
         "pausado": "Pausado",
