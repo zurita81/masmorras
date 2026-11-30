@@ -15,7 +15,13 @@ _cache_grande = {}
 def fonte(tam):
     f = _fontes.get(tam)
     if f is None:
-        f = _fontes[tam] = pygame.font.Font(None, tam)
+        # DejaVu Sans Condensed Bold: legível mesmo em tamanhos pequenos (a fonte padrão ficava borrada)
+        try:
+            import recursos
+            f = pygame.font.Font(recursos.caminho("fontes", "DejaVuSansCondensed-Bold.ttf"), max(9, round(tam * 0.72)))
+        except Exception:
+            f = pygame.font.Font(None, tam)
+        _fontes[tam] = f
     return f
 
 
