@@ -101,6 +101,8 @@ class Mundo:
         self.inimigos, self.proj, self.itens = [], [], []
         self.armas_chao = []
         self._toque = False
+        self.motas = [[random.uniform(0, LARGURA), random.uniform(0, ALTURA), random.uniform(-.15, .15),
+                       random.uniform(-.25, -.05), random.choice((1, 1, 2))] for _ in range(26)]
         self.arma_perto = None
         self.painel_rect = pygame.Rect(70, 168, 340, 74)
         self.efeitos = Efeitos()
@@ -323,6 +325,7 @@ class Mundo:
             j.atualizar(entrada, self.nivel)
             if j.deu_passo:
                 self.audio.tocar("passo")
+                self.efeitos.faiscas(j.rect.centerx, j.rect.bottom - 1, (96, 86, 90), 3, 0.5, 16, 1)
             if entrada.especial:
                 armas.especial(self, j)
             if entrada.atacar and j.recarga <= 0:
@@ -548,7 +551,32 @@ class Mundo:
         return dict(jogador=grad(65, 200), tocha=[grad(r, 170) for r in (30, 32, 29)],
                     brilho=brilho(46, (70, 34, 8)))
 
+    Q = 2   # qualidade visual: 2 normal, 1 luz atualizada a cada 2 quadros, 0 vinheta fixa (aparelho fraco)
+
+    def _vinheta(self):
+        if getattr(self, "_vin", None) is None:
+            s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+            for i in range(14):
+                a = int(150 * (1 - i / 14) ** 2)
+                pygame.draw.rect(s, (6, 3, 12, a), (i * 5, i * 3, LARGURA - i * 10, ALTURA - i * 6), 6)
+            s.fill((8, 5, 16, 70), special_flags=pygame.BLEND_RGBA_MAX)
+            self._vin = s
+        return self._vin
+
     def _iluminar(self, tela, cx, cy):
+        if Mundo.Q <= 0:
+            tela.blit(self._vinheta(), (0, 0))
+            for (tx, ty) in self.nivel.tochas:
+                x, y = tx * TAM + 8 - cx, ty * TAM + 10 - cy
+                if -50 < x < LARGURA + 50 and -50 < y < ALTURA + 50:
+                    tela.blit(self._luz["brilho"], (x - 46, y - 40), special_flags=pygame.BLEND_RGB_ADD)
+            return
+        if Mundo.Q == 1 and self.tempo % 2 and getattr(self, "_escuro_cache", None) is not None:
+            tela.blit(self._escuro_cache, (0, 0))
+            return
+        self._iluminar_total(tela, cx, cy)
+
+    def _iluminar_total(self, tela, cx, cy):
         """Escuridão com buracos de luz, calculada na METADE da resolução (4x mais rápido)."""
         escuro = pygame.Surface((LARGURA // 2, ALTURA // 2), pygame.SRCALPHA)
         escuro.fill((8, 5, 16, 120))
@@ -566,7 +594,9 @@ class Mundo:
         for p in self.proj:
             x, y = int(p.x - cx) // 2, int(p.y - cy) // 2
             escuro.blit(L["tocha"][2], (x - 29, y - 29), special_flags=pygame.BLEND_RGBA_SUB)
-        tela.blit(pygame.transform.scale(escuro, (LARGURA, ALTURA)), (0, 0))
+        cheio = pygame.transform.scale(escuro, (LARGURA, ALTURA))
+        self._escuro_cache = cheio if Mundo.Q == 1 else None
+        tela.blit(cheio, (0, 0))
 
     # ---------- desenho ----------
     def desenhar(self, tela):
@@ -613,6 +643,11 @@ class Mundo:
             p.desenhar(tela, cx, cy)
         for ac in self.armas_chao:
             ac.desenhar(tela, cx, cy, ac is self.arma_perto)
+        for mo in self.motas:   # poeira/brasas flutuando no ar
+            mo[0] = (mo[0] + mo[2] + math.sin(self.tempo / 40 + mo[1]) * 0.1) % LARGURA
+            mo[1] = (mo[1] + mo[3]) % ALTURA
+            c = 26 + 18 * mo[4]
+            tela.fill((c, c - 4, c - 10), (int(mo[0]), int(mo[1]), mo[4], mo[4]), special_flags=pygame.BLEND_RGB_ADD)
         self.efeitos.desenhar(tela, cx, cy)
         self._iluminar(tela, cx, cy)
         if self.arma_perto:

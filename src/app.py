@@ -15,6 +15,9 @@ from opcoes import alternar_tela_cheia
 from idiomas import t
 
 
+from mundo import Mundo  # noqa: E402
+
+
 def _apresentar(janela, tela):
     """Amplia a tela interna para a janela, mantendo a proporção (barras pretas)."""
     jw, jh = janela.get_size()
@@ -96,8 +99,7 @@ def _ajustar_web(janela, forcar=False):
         _css(el, position="fixed", left="0px", top="0px", right="0px", bottom="0px", margin="auto",
              padding="0px", border="0px", transform="none", maxWidth="none", maxHeight="none",
              width=f"{cw}px", height=f"{ch}px", imageRendering="pixelated", background="#000")
-        k = 3 if cw >= 1000 else 2
-        tam = (LARGURA * k, ALTURA * k)
+        tam = (LARGURA, ALTURA)   # sem reescalar no Python: o navegador estica (CSS pixelado), bem mais leve
         if janela.get_size() != tam:
             return pygame.display.set_mode(tam)
     except Exception:
@@ -162,6 +164,7 @@ async def _jogar(max_quadros=None, bot=None):
     app.fade = 1.0
     quadros = 0
     lento = False
+    lentos = 0
     esc, off, jtam = 1.0, (0, 0), janela.get_size()
     while app.rodando:
         app.controle.novo_quadro()
@@ -202,7 +205,14 @@ async def _jogar(max_quadros=None, bot=None):
         relogio.tick(FPS)
         if quadros % 30 == 29:
             fps = relogio.get_fps() if hasattr(relogio, "get_fps") else 60
-            lento = 0 < fps < 44
+            if 0 < fps < 40:
+                lentos += 1
+                if lentos >= 2 and Mundo.Q > 0:   # primeiro baixa a qualidade da luz, depois pula quadros
+                    Mundo.Q -= 1
+                    lentos = 0
+            else:
+                lentos = 0
+            lento = 0 < fps < 44 and Mundo.Q == 0
         await asyncio.sleep(0)
         quadros += 1
         if max_quadros and quadros >= max_quadros:
