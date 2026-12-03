@@ -51,6 +51,49 @@ class Sessao:
         self.arma_mods = {}
         self.set_arma(self.arma)
         self.compras = []
+        self.perks = {}           # bênçãos escolhidas nesta partida
+        self.crit = 0.0
+        self.explosao = 0
+        self.fx_perk = {}         # fogo / veneno / sangue / gelo vindos de bênçãos
+        self.tiros_extra = 0
+
+    def mods(self):
+        """Modificadores da arma já somados às bênçãos."""
+        m = dict(self.arma_mods)
+        for k, v in self.fx_perk.items():
+            m[k] = max(m.get(k, 0), v)
+        if self.tiros_extra:
+            m["tiros"] = int(m.get("tiros", 1)) + self.tiros_extra
+            m["arco"] = m.get("arco", 1.0) * (1 + 0.25 * self.tiros_extra)
+        return m
+
+    def aplicar_bencao(self, id_):
+        self.perks[id_] = self.perks.get(id_, 0) + 1
+        if id_ == "furia":
+            self.dano_mult *= 1.2
+        elif id_ == "frenesi":
+            self.ataque_mult *= 0.88
+        elif id_ == "botas":
+            self.vel_mult *= 1.1
+        elif id_ == "coracao":
+            self.vida_max += 2
+            self.vida = min(self.vida_max, self.vida + 2)
+        elif id_ == "olho":
+            self.crit = min(0.8, self.crit + 0.2)
+        elif id_ == "vampiro":
+            self.vamp += 0.08
+        elif id_ == "brasa":
+            self.fx_perk["fogo"] = 200
+        elif id_ == "peste":
+            self.fx_perk["veneno"] = 280
+        elif id_ == "sangria":
+            self.fx_perk["sangue"] = 280
+        elif id_ == "geada":
+            self.fx_perk["gelo"] = 45
+        elif id_ == "duplo":
+            self.tiros_extra += 1
+        elif id_ == "explosao":
+            self.explosao += 1
 
     def set_arma(self, id_):
         from dados import achar_arma

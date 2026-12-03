@@ -14,7 +14,7 @@ from classes import CLASSES, NOMES_FASES
 from config import ALTURA, LARGURA, TAM
 from efeitos import Efeitos
 from jogador import Jogador
-from dados import ARMAS, ARMAS_BAU, ITENS_LOJA, RARIDADE, RARIDADE_COR, RARIDADE_NOME, achar_arma, estatisticas, todas_armas
+from dados import BENCAOS, ARMAS, ARMAS_BAU, ITENS_LOJA, RARIDADE, RARIDADE_COR, RARIDADE_NOME, achar_arma, estatisticas, todas_armas
 from minimapa import Minimapa
 from nivel import Nivel
 from ui import fonte
@@ -118,6 +118,8 @@ class Mundo:
         self.combo_t = 0
         self.dano_t = 0
         self.baus = []
+        self.altares = []
+        self.abrir_bencao = None
         self.aviso_txt, self.aviso_t = "", 0
         self.minimapa = Minimapa(self.nivel)
         self.abrir_loja = False
@@ -184,6 +186,7 @@ class Mundo:
 
     def matou(self, e):
         c = e.caixa()
+        self._explodir(e)
         cor = ini.SANGUE_COR[e.tipo]
         self.efeitos.faiscas(c.centerx, c.centery, cor, 16, 2.0, 28, 2)
         self.efeitos.anel(c.centerx, c.centery, 2, 16, cor, 10, 1)
@@ -272,6 +275,13 @@ class Mundo:
                     xs = [t[0] for t in reg["tiles"]]
                     ys = [t[1] for t in reg["tiles"]]
                     alvo = (sum(xs) // len(xs), sum(ys) // len(ys))
+                    if random.random() < 0.75:   # altar de bênção no centro; o baú fica ao lado
+                        altar = min((t for t in reg["tiles"] if t not in self.nivel.pilares),
+                                    key=lambda t: abs(t[0] - alvo[0]) + abs(t[1] - alvo[1]))
+                        self.altares.append(Altar(altar[0] * TAM + 8, altar[1] * TAM + 13))
+                        self.efeitos.anel(altar[0] * TAM + 8, altar[1] * TAM + 6, 2, 24, (190, 110, 255), 30, 2)
+                        alvo = (alvo[0] + 3, alvo[1])
+                        self.aviso_txt, self.aviso_t = "Um altar de bênçãos apareceu!", 110
                     livre = min((t for t in reg["tiles"] if t not in self.nivel.pilares),
                                 key=lambda t: abs(t[0] - alvo[0]) + abs(t[1] - alvo[1]))
                     novo = Bau(livre[0] * TAM + 8, livre[1] * TAM + 13)
@@ -402,6 +412,12 @@ class Mundo:
                     self._despertar_mimico(b)
                 else:
                     self._abrir_bau(b)
+        for al in self.altares:
+            if math.hypot(al.x - jx, al.y - 4 - jy) < 16 and not self.abrir_bencao:
+                self.altares.remove(al)
+                self.abrir_bencao = self._sortear_bencaos()
+                self.audio.tocar("loja_abre")
+                break
         idx = self.nivel.regiao_de.get((j.rect.centerx // TAM, (j.rect.bottom - 3) // TAM))
         if idx in self.sala_aviso:
             self.aviso_txt, self.aviso_t = self.sala_aviso.pop(idx), 140
@@ -499,6 +515,41 @@ class Mundo:
         self.audio.tocar("arma_equipa")
         self.efeitos.faiscas(ac.x, ac.y - 6, RARIDADE_COR[RARIDADE.get(s.arma, 0)], 14, 1.6, 24)
         self.aviso_txt, self.aviso_t = f"Equipou: {a[1]}", 110
+
+    def _sortear_bencaos(self):
+        s = self.sessao
+        pool = [k for k, v in BENCAOS.items() if s.perks.get(k, 0) < v[3]]
+        peso = [3 if BENCAOS[k][2] == 0 else (2 if BENCAOS[k][2] == 1 else 1) for k in pool]
+        escolhidas = []
+        while pool and len(escolhidas) < 3:
+            k = random.choices(pool, peso)[0]
+            i = pool.index(k)
+            pool.pop(i)
+            peso.pop(i)
+            escolhidas.append(k)
+        return escolhidas
+
+    def aplicar_bencao(self, id_):
+        s, j = self.sessao, self.jogador
+        s.aplicar_bencao(id_)
+        j.vel_mult = s.vel_mult
+        j.definir_personagem(j.personagem)
+        j.vida_max, j.vida = s.vida_max, min(s.vida_max, max(j.vida, s.vida if id_ != "coracao" else j.vida + 2))
+        self.audio.tocar("beno")
+        self.efeitos.anel(j.peito[0], j.peito[1], 3, 30, (190, 110, 255), 24, 2)
+        self.efeitos.faiscas(j.peito[0], j.peito[1], (210, 150, 255), 18, 1.8, 26)
+        self.aviso_txt, self.aviso_t = "Bênção: " + BENCAOS[id_][0], 120
+
+    def _explodir(self, e):
+        n = self.sessao.explosao
+        if not n:
+            return
+        c = e.caixa()
+        self.efeitos.anel(c.centerx, c.centery, 4, 34, (255, 150, 60), 12, 2)
+        self.efeitos.faiscas(c.centerx, c.centery, (255, 170, 70), 14, 2.2, 22)
+        for o in list(self.inimigos):
+            if o is not e and o.vivo and math.hypot(o.x - e.x, o.y - e.y) < 38:
+                o.levar_dano(self, 2.0 * n, (o.x - e.x, o.y - e.y), 3.0)
 
     def _despertar_mimico(self, b):
         """O baú era um Mímico! Vira um inimigo que morde."""
@@ -652,6 +703,8 @@ class Mundo:
             it.desenhar(tela, cx, cy)
         for b in self.baus:
             b.desenhar(tela, cx, cy)
+        for al in self.altares:
+            al.desenhar(tela, cx, cy, self.tempo)
         fila = []
         for (x, y) in n.pilares:
             if -TAM < x * TAM - cx < LARGURA and -40 < y * TAM - cy < ALTURA + 40:
@@ -802,3 +855,25 @@ class ArmaChao:
             tela.fill(cor, (x + random.randint(-6, 6), y - random.randint(8, 18), 1, 1))
         if perto:
             ui.texto(tela, "!", (x, y - 28 + bob), (255, 230, 140), 14, centro=True)
+
+
+class Altar:
+    """Altar de bênçãos: pedestal com uma chama roxa flutuando. Encoste para escolher uma bênção."""
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def desenhar(self, tela, cx, cy, t):
+        x, y = int(self.x - cx), int(self.y - cy)
+        pulso = math.sin(t / 14)
+        pygame.draw.ellipse(tela, (18, 12, 26), (x - 9, y - 3, 18, 6))
+        pygame.draw.rect(tela, (86, 78, 96), (x - 6, y - 8, 12, 8))
+        pygame.draw.rect(tela, (124, 114, 136), (x - 7, y - 10, 14, 3))
+        pygame.draw.rect(tela, (60, 52, 70), (x - 4, y - 5, 8, 5))
+        oy = y - 20 + int(pulso * 2)
+        brilho = pygame.Surface((26, 26), pygame.SRCALPHA)
+        pygame.draw.circle(brilho, (170, 90, 255, 70 + int(30 * pulso)), (13, 13), 12)
+        tela.blit(brilho, (x - 13, oy - 13))
+        pygame.draw.polygon(tela, (200, 140, 255), [(x, oy - 7), (x + 4, oy), (x, oy + 5), (x - 4, oy)])
+        pygame.draw.polygon(tela, (255, 235, 255), [(x, oy - 4), (x + 2, oy), (x, oy + 2), (x - 2, oy)])
+        if t % 12 == 0:
+            tela.fill((220, 170, 255), (x + random.randint(-6, 6), oy - random.randint(6, 16), 1, 1))

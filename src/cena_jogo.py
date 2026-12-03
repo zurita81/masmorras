@@ -21,6 +21,8 @@ class CenaJogo(Cena):
         self.mundo = None
         self.pausado = False
         self.loja = False
+        self.bencao = None        # lista de ids oferecidos no altar
+        self.ben_sel = 0
         self.loja_sel = 0
         self.loja_msg = ("", 0)
         self.menu_pausa = Menu([t("continuar"), t("opcoes"), t("menu_principal")], 110, 190)
@@ -53,6 +55,9 @@ class CenaJogo(Cena):
         m = self.mundo
         ch = m.chefe
         app.audio.musica("chefe" if ch and ch.vivo else ("masmorra" if m.fim is None else None))
+        if self.bencao:
+            self._escolher_bencao(app, c)
+            return
         if self.loja:
             self._loja(app, c)
             return
@@ -74,6 +79,11 @@ class CenaJogo(Cena):
             app.audio.tocar("clique")
             return
         m.atualizar(entrada)
+        if m.abrir_bencao:
+            self.bencao, self.ben_sel = m.abrir_bencao, 1
+            m.abrir_bencao = None
+            c.limpar_toques() if hasattr(c, "limpar_toques") else None
+            return
         if m.abrir_loja:
             m.abrir_loja = False
             self.loja, self.loja_sel = True, 0
@@ -99,6 +109,55 @@ class CenaJogo(Cena):
             slug = self.sessao.personagem
             novo = lambda: CenaJogo(Sessao(slug))
             app.ir_para(Historia(H.EPILOGO, lambda: FimDeJogo(self.sessao, True, novo)))
+
+    def _cartas_rect(self):
+        return [pygame.Rect(22 + i * 148, 70, 138, 132) for i in range(3)]
+
+    def _escolher_bencao(self, app, c):
+        n = len(self.bencao)
+        if pygame.K_LEFT in c.teclas_novas:
+            self.ben_sel = (self.ben_sel - 1) % n
+        if pygame.K_RIGHT in c.teclas_novas:
+            self.ben_sel = (self.ben_sel + 1) % n
+        esc = None
+        if c.teclas_novas & {pygame.K_RETURN, pygame.K_SPACE}:
+            esc = self.ben_sel
+        for k, tecla in enumerate((pygame.K_1, pygame.K_2, pygame.K_3)):
+            if tecla in c.teclas_novas and k < n:
+                esc = k
+        for x, y in c.toques:
+            for i, r in enumerate(self._cartas_rect()[:n]):
+                if r.collidepoint(x, y):
+                    self.ben_sel = esc = i
+        if esc is not None:
+            self.mundo.aplicar_bencao(self.bencao[esc])
+            self.bencao = None
+
+    def _desenhar_bencao(self, tela):
+        from dados import BENCAOS, RARIDADE_COR, RARIDADE_NOME
+        ui.escurecer(tela, 175)
+        ui.texto(tela, "Altar de Bênçãos", (LARGURA // 2, 14), (210, 150, 255), 34, centro=True)
+        ui.texto(tela, "Escolha uma (toque, setas + Enter ou teclas 1-2-3)", (LARGURA // 2, 46), (200, 190, 210), 15, centro=True)
+        for i, (id_, r) in enumerate(zip(self.bencao, self._cartas_rect())):
+            nome, desc, rar, mx = BENCAOS[id_]
+            cor = RARIDADE_COR[rar]
+            ui.painel(tela, r, i == self.ben_sel)
+            pygame.draw.rect(tela, cor, r, 1)
+            ui.texto(tela, nome, (r.centerx, r.y + 12), cor, 20, centro=True)
+            ui.texto(tela, ["Comum", "Rara", "Épica"][rar], (r.centerx, r.y + 30), cor, 13, centro=True, sombra=False)
+            # descrição em até 3 linhas
+            palavras, linha, y = desc.split(), "", r.y + 54
+            for p in palavras:
+                if len(linha) + len(p) + 1 > 17:
+                    ui.texto(tela, linha, (r.centerx, y), (235, 228, 215), 16, centro=True, sombra=False)
+                    linha, y = p, y + 14
+                else:
+                    linha = (linha + " " + p).strip()
+            ui.texto(tela, linha, (r.centerx, y), (235, 228, 215), 16, centro=True, sombra=False)
+            tem = self.sessao.perks.get(id_, 0)
+            if tem:
+                ui.texto(tela, f"Você tem: {tem}", (r.centerx, r.bottom - 14), (170, 160, 180), 13, centro=True, sombra=False)
+            ui.texto(tela, str(i + 1), (r.x + 6, r.y + 4), (150, 140, 160), 14, sombra=False)
 
     def _loja(self, app, c):
         m = self.mundo
@@ -131,7 +190,9 @@ class CenaJogo(Cena):
         m = self.mundo
         m.desenhar(tela)
         self._interface(tela)
-        if self.loja:
+        if self.bencao:
+            self._desenhar_bencao(tela)
+        elif self.loja:
             self._desenhar_loja(tela)
         elif self.pausado:
             ui.escurecer(tela, 150)
@@ -170,7 +231,10 @@ class CenaJogo(Cena):
         _a = achar_arma(self.sessao.personagem, self.sessao.arma)
         arma = _a[1] if _a else ""
         ui.texto(tela, arma, (8, y + 23), (170, 160, 150), 13, sombra=False)
-        if not self.pausado and not self.loja:
+        nb = sum(self.sessao.perks.values())
+        if nb:
+            ui.texto(tela, f"Bênçãos: {nb}", (8, y + 34), (190, 130, 240), 13, sombra=False)
+        if not self.pausado and not self.loja and not self.bencao:
             m.minimapa.desenhar(tela, m, m.tempo)
         if m.combo >= 2:
             ui.texto(tela, f"COMBO x{min(m.combo, 8)}", (LARGURA // 2, 8), (255, 200, 90), 20, centro=True)

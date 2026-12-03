@@ -20,8 +20,11 @@ def _heal(m, j, chance):
 def atacar(m, j):
     c = CLASSES[j.personagem]
     s = m.sessao
-    mod = s.arma_mods
+    mod = s.mods()
     dano = round(c["dano"] * mod.get("dano", 1.0) * s.dano_mult, 1)
+    if s.crit and random.random() < s.crit:
+        dano *= 2
+        m.efeitos.texto(j.peito[0], j.peito[1] - 26, "CRÍTICO!", (255, 225, 90))
     alcance = c["alcance"] * mod.get("alcance", 1.0)
     arco = c["arco"] * mod.get("arco", 1.0)
     alvo = m.inimigo_mais_perto(j.peito[0], j.peito[1], alcance + 16 if arco else alcance)

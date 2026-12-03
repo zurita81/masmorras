@@ -121,3 +121,21 @@ def estatisticas(slug, mods, sessao=None):
                 vel=round(60 / max(4, c["recarga"] * mods.get("recarga", 1.0) * am), 1),
                 alcance=int(c["alcance"] * mods.get("alcance", 1.0)),
                 tiros=int(mods.get("tiros", 1)), efeitos=efeitos)
+
+
+# Bênçãos do altar (estilo Hades): escolha 1 de 3 durante a partida; somam e combinam entre si.
+# id: (nome, descrição, raridade 0-2, máximo de vezes)
+BENCAOS = {
+    "furia": ("Fúria", "Dano +20%", 0, 5),
+    "frenesi": ("Frenesi", "Ataca 12% mais rápido", 0, 5),
+    "botas": ("Pés Alados", "Velocidade +10%", 0, 3),
+    "coracao": ("Coração de Pedra", "+1 coração e cura", 0, 5),
+    "olho": ("Olho de Águia", "20% de golpe crítico (dano x2)", 1, 4),
+    "vampiro": ("Sede de Sangue", "Cura ao derrotar inimigos", 1, 3),
+    "brasa": ("Toque de Brasa", "Seus ataques queimam", 1, 1),
+    "peste": ("Toque Peçonhento", "Seus ataques envenenam", 1, 1),
+    "sangria": ("Lâmina Rubra", "Seus ataques causam sangramento", 1, 1),
+    "geada": ("Sopro Glacial", "Seus ataques congelam", 1, 1),
+    "duplo": ("Ataque Duplo", "+1 projétil / golpe mais largo", 2, 2),
+    "explosao": ("Última Explosão", "Inimigos explodem ao morrer", 2, 3),
+}

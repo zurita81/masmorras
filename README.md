@@ -114,3 +114,6 @@ Fonte: VT323 (SIL Open Font License) em assets/fontes.
 - **Sala do Mercador**: sala tranquila (sem inimigos) com loja e corações.
 - **Sala do Tesouro**: vários baús; alguns são **Mímicos** (baús traiçoeiros que mordem). Baús depois das lutas também podem ser Mímicos.
 - Sons gerados por `tools/gerar_sons.py` (síntese suave com reverb; precisa de numpy, scipy e ffmpeg).
+
+## Bênçãos (estilo Hades)
+Depois de limpar uma sala pode surgir um **Altar de Bênçãos**: escolha 1 de 3 (dano, velocidade, crítico, fogo/veneno/sangramento/gelo nos ataques, explosão ao matar, ataque duplo...). As bênçãos somam e combinam durante a partida.
