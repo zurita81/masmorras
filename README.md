@@ -117,3 +117,8 @@ Fonte: VT323 (SIL Open Font License) em assets/fontes.
 
 ## Bênçãos (estilo Hades)
 Depois de limpar uma sala pode surgir um **Altar de Bênçãos**: escolha 1 de 3 (dano, velocidade, crítico, fogo/veneno/sangramento/gelo nos ataques, explosão ao matar, ataque duplo...). As bênçãos somam e combinam durante a partida.
+
+## História e ambientação
+- **Pergaminhos** (diário do Chanceler Maren, avisos e a carta de Lis) revelam o verdadeiro motivo do rei. Dois por fase.
+- **Ossian**, o mercador, tem falas próprias; o **Rei Esquecido** conversa com cada herói antes da luta; cada herói tem textos e final próprios.
+- Salas com tapetes, estandartes, correntes, grades, teias, ossos, sangue, poças, entulho e o círculo de runas do chefe (tudo desenhado por código).

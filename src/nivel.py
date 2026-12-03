@@ -3,6 +3,7 @@
 Visão 3/4: paredes que têm chão logo abaixo mostram a "frente" de tijolos;
 as demais mostram só o "topo" escuro.
 """
+import math
 import random
 
 import pygame
@@ -141,7 +142,123 @@ class Nivel:
                 else:
                     tile = self._chao(x, y)
                 img.blit(tile, (x * TAM, y * TAM))
+        self._decorar(img)
         return img
+
+    def _decorar(self, img):
+        """Detalhes estáticos pintados uma vez no mapa: ossos, sangue, poças, entulho, teias, estandartes,
+        correntes, grades, tapetes das salas especiais e o círculo de runas do chefe."""
+        rng = random.Random(len(self.paredes) * 31 + self.cols)
+        chao = [(x, y) for y in range(self.lins) for x in range(self.cols)
+                if (x, y) not in self.paredes and (x, y) not in self.portas]
+        ocupados = set(self.tochas)
+
+        def alfa(w, h):
+            return pygame.Surface((w, h), pygame.SRCALPHA)
+
+        # tapetes: sala do mercador e salas com baús
+        tapetes = []
+        if self.mercador:
+            tapetes.append((self.mercador[0] - 3, self.mercador[1] - 1, 7, 3))
+        if self.baus_def:
+            xs = [b[1] for b in self.baus_def]
+            tapetes.append((min(xs) - 1, self.baus_def[0][2] - 1, max(xs) - min(xs) + 3, 3))
+        for tx, ty, tw, th in tapetes:
+            r = pygame.Rect(tx * TAM, ty * TAM, tw * TAM, th * TAM)
+            tap = alfa(r.w, r.h)
+            tap.fill((120, 28, 40, 215))
+            pygame.draw.rect(tap, (212, 168, 70, 235), tap.get_rect(), 2)
+            pygame.draw.rect(tap, (212, 168, 70, 150), tap.get_rect().inflate(-8, -8), 1)
+            for k in range(6, r.w - 6, 8):
+                pygame.draw.polygon(tap, (212, 168, 70, 170), [(k, r.h // 2 - 3), (k + 3, r.h // 2), (k, r.h // 2 + 3), (k - 3, r.h // 2)])
+            for k in range(0, r.w, 3):
+                tap.fill((212, 168, 70, 255), (k, 0, 1, 3))
+                tap.fill((212, 168, 70, 255), (k, r.h - 3, 1, 3))
+            img.blit(tap, r.topleft)
+        # círculo de runas do chefe
+        for letra, sx, sy in self.spawns:
+            if letra == "R":
+                cx, cy = sx * TAM + 8, sy * TAM + 8
+                rr = alfa(150, 150)
+                for raio, a in ((68, 120), (52, 90), (34, 130)):
+                    pygame.draw.circle(rr, (150, 30, 50, a), (75, 75), raio, 2)
+                for k in range(16):
+                    ang = k * math.pi / 8
+                    x1, y1 = 75 + math.cos(ang) * 52, 75 + math.sin(ang) * 52
+                    x2, y2 = 75 + math.cos(ang) * 66, 75 + math.sin(ang) * 66
+                    pygame.draw.line(rr, (190, 50, 70, 150), (x1, y1), (x2, y2), 2)
+                    pygame.draw.circle(rr, (220, 70, 90, 170), (int(75 + math.cos(ang + 0.2) * 43), int(75 + math.sin(ang + 0.2) * 43)), 1)
+                pygame.draw.polygon(rr, (170, 40, 60, 110), [(75 + math.cos(a_) * 34, 75 + math.sin(a_) * 34) for a_ in (-math.pi / 2, math.pi / 6, 5 * math.pi / 6)], 1)
+                img.blit(rr, (cx - 75, cy - 75))
+        # decalques no chão
+        for (x, y) in chao:
+            if (x, y) in ocupados:
+                continue
+            r = rng.random()
+            px, py = x * TAM, y * TAM
+            if r < 0.030:      # ossos
+                d = alfa(TAM, TAM)
+                ox, oy = rng.randint(2, 6), rng.randint(3, 9)
+                pygame.draw.line(d, (190, 180, 160, 230), (ox, oy), (ox + 7, oy + rng.randint(-2, 3)), 1)
+                pygame.draw.line(d, (150, 140, 125, 230), (ox, oy + 1), (ox + 7, oy + 2), 1)
+                d.fill((215, 205, 185, 235), (ox - 1, oy - 1, 2, 2))
+                d.fill((215, 205, 185, 235), (ox + 7, oy, 2, 2))
+                if rng.random() < 0.3:   # caveira
+                    pygame.draw.circle(d, (200, 192, 172, 240), (ox + 3, oy + 5), 3)
+                    d.fill((30, 24, 34, 255), (ox + 2, oy + 5, 1, 1))
+                    d.fill((30, 24, 34, 255), (ox + 4, oy + 5, 1, 1))
+                img.blit(d, (px, py))
+            elif r < 0.055:    # mancha de sangue seca
+                d = alfa(TAM, TAM)
+                cx, cy = rng.randint(5, 10), rng.randint(5, 10)
+                for _ in range(5):
+                    pygame.draw.circle(d, (92, 18, 28, rng.randint(90, 150)), (cx + rng.randint(-3, 3), cy + rng.randint(-3, 3)), rng.randint(1, 3))
+                img.blit(d, (px, py))
+            elif r < 0.070:    # poça d'água
+                d = alfa(TAM, TAM)
+                pygame.draw.ellipse(d, (40, 70, 110, 120), (2, 4, 12, 8))
+                pygame.draw.ellipse(d, (90, 130, 180, 90), (4, 5, 6, 3))
+                d.fill((190, 220, 255, 150), (5, 6, 2, 1))
+                img.blit(d, (px, py))
+            elif r < 0.095:    # entulho
+                d = alfa(TAM, TAM)
+                for _ in range(rng.randint(2, 4)):
+                    sx, sy = rng.randint(2, 12), rng.randint(2, 12)
+                    pygame.draw.rect(d, (80, 72, 84, 255), (sx, sy, 3, 2))
+                    d.fill((110, 102, 116, 255), (sx, sy, 3, 1))
+                img.blit(d, (px, py))
+        # paredes: estandartes, correntes, grades, teias, caveiras
+        for (x, y) in list(self.paredes):
+            if not self._tem_frente(x, y) or (x, y) in ocupados:
+                continue
+            r = rng.random()
+            px, py = x * TAM, y * TAM
+            if r < 0.07:       # estandarte
+                pygame.draw.rect(img, (110, 24, 38), (px + 4, py + 1, 8, 12))
+                pygame.draw.polygon(img, (110, 24, 38), [(px + 4, py + 13), (px + 8, py + 10), (px + 12, py + 13)])
+                pygame.draw.rect(img, (212, 168, 70), (px + 3, py, 10, 1))
+                pygame.draw.polygon(img, (212, 168, 70), [(px + 8, py + 3), (px + 10, py + 6), (px + 8, py + 9), (px + 6, py + 6)], 1)
+            elif r < 0.12:     # correntes
+                for k in range(1, 13, 3):
+                    pygame.draw.ellipse(img, (70, 66, 78), (px + 3, py + k, 3, 3), 1)
+                    pygame.draw.ellipse(img, (70, 66, 78), (px + 10, py + k + 1, 3, 3), 1)
+            elif r < 0.16:     # grade de ferro
+                pygame.draw.rect(img, (14, 10, 18), (px + 3, py + 3, 10, 10))
+                for k in (5, 8, 11):
+                    pygame.draw.line(img, (88, 84, 96), (px + k, py + 3), (px + k, py + 12))
+                pygame.draw.rect(img, (88, 84, 96), (px + 3, py + 3, 10, 10), 1)
+            elif r < 0.20:     # caveira encravada
+                pygame.draw.circle(img, (188, 180, 160), (px + 8, py + 7), 3)
+                img.fill((24, 18, 28), (px + 6, py + 7, 1, 2))
+                img.fill((24, 18, 28), (px + 9, py + 7, 1, 2))
+                img.fill((188, 180, 160), (px + 6, py + 10, 5, 2))
+        for (x, y) in chao:   # teias nos cantos
+            if (x - 1, y) in self.paredes and (x, y - 1) in self.paredes and rng.random() < 0.7:
+                for k in range(1, 8):
+                    img.fill((190, 190, 205), (x * TAM + k, y * TAM, 1, 1)) if k % 2 else None
+                pygame.draw.line(img, (170, 170, 190), (x * TAM, y * TAM), (x * TAM + 7, y * TAM + 7))
+                pygame.draw.line(img, (150, 150, 170), (x * TAM + 7, y * TAM), (x * TAM, y * TAM + 7))
+                pygame.draw.arc(img, (150, 150, 170), (x * TAM - 6, y * TAM - 6, 12, 12), -math.pi / 2, 0)
 
     def _chao(self, x, y):
         rng = random.Random(x * 7919 + y * 104729)

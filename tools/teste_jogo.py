@@ -85,6 +85,10 @@ def robo(app, q):
     elif nome == "CenaJogo":
         m = app.cena.mundo
         j = m.jogador
+        if getattr(app.cena, "dialogo", None) or getattr(app.cena, "lore", None):
+            estado["lidos"] = estado.get("lidos", 0) + 1
+            c.teclas_novas.add(pygame.K_RETURN)
+            return
         if getattr(app.cena, "bencao", None):
             estado["bencaos"] = estado.get("bencaos", 0) + 1
             c.teclas_novas.add(pygame.K_RETURN)
@@ -159,4 +163,4 @@ def _ap(janela, tela):
 app_mod._apresentar = _ap
 asyncio.run(main())
 print("personagem:", perso, "| fases vistas:", sorted(estado["fase_vista"]),
-      "| chegou ao chefe:", estado["chegou_chefe"], "| resultado:", estado["fim"], "| ondas:", estado.get("ondas"), "| lojas:", estado.get("loja"), "| bencaos:", estado.get("bencaos"), "| gemas salvas:", __import__("salvar").dados["gemas"])
+      "| chegou ao chefe:", estado["chegou_chefe"], "| resultado:", estado["fim"], "| ondas:", estado.get("ondas"), "| lojas:", estado.get("loja"), "| bencaos:", estado.get("bencaos"), "| lidos:", estado.get("lidos"), "| gemas salvas:", __import__("salvar").dados["gemas"])

@@ -5,6 +5,7 @@ import random
 import pygame
 
 import armas
+import historia
 import salvar
 import ui
 import inimigos as ini
@@ -120,6 +121,12 @@ class Mundo:
         self.baus = []
         self.altares = []
         self.abrir_bencao = None
+        self.pergaminhos = []
+        self.lore_pendente = list(historia.LORE.get(fase, []))
+        self.abrir_lore = None
+        self.abrir_dialogo = None   # (lista de (nome, texto), depois)
+        self.vendedor_falou = False
+        self.chefe_falou = False
         self.aviso_txt, self.aviso_t = "", 0
         self.minimapa = Minimapa(self.nivel)
         self.abrir_loja = False
@@ -135,6 +142,8 @@ class Mundo:
             b = Bau(tx * TAM + 8, ty * TAM + 13)
             b.mimico = letra == "N"
             self.baus.append(b)
+        if self.lore_pendente:   # o primeiro pergaminho fica perto do início
+            self.pergaminhos.append(Pergaminho(self.jogador.rect.centerx + 26, self.jogador.rect.bottom - 2, self.lore_pendente.pop(0)))
         # avisos ao entrar em salas especiais (só uma vez)
         self.sala_aviso = {}
         if self.nivel.mercador:
@@ -275,6 +284,9 @@ class Mundo:
                     xs = [t[0] for t in reg["tiles"]]
                     ys = [t[1] for t in reg["tiles"]]
                     alvo = (sum(xs) // len(xs), sum(ys) // len(ys))
+                    if self.lore_pendente:   # o próximo pergaminho da história
+                        px_, py_ = alvo[0] - 2, alvo[1]
+                        self.pergaminhos.append(Pergaminho(px_ * TAM + 8, py_ * TAM + 12, self.lore_pendente.pop(0)))
                     if random.random() < 0.75:   # altar de bênção no centro; o baú fica ao lado
                         altar = min((t for t in reg["tiles"] if t not in self.nivel.pilares),
                                     key=lambda t: abs(t[0] - alvo[0]) + abs(t[1] - alvo[1]))
@@ -297,6 +309,10 @@ class Mundo:
 
     def _ativar(self, idx, reg):
         reg["estado"] = "ativa"
+        if any(s[0] == "R" for s in reg["spawns"]) and not self.chefe_falou:
+            self.chefe_falou = True
+            rei, resp = historia.FALA_REI[self.sessao.personagem if self.sessao.personagem in historia.FALA_REI else "metamorfo"]
+            self.abrir_dialogo = ([("Rei Esquecido", rei), ("", resp), ("Rei Esquecido", historia.FALA_REI_FIM)], None)
         self.regiao_ativa = idx
         self.nivel.fechar(reg["portas"])
         self.audio.tocar("sala_fecha")
@@ -412,6 +428,18 @@ class Mundo:
                     self._despertar_mimico(b)
                 else:
                     self._abrir_bau(b)
+        for pg in list(self.pergaminhos):
+            if math.hypot(pg.x - jx, pg.y - 4 - jy) < 14 and not self.abrir_lore:
+                self.pergaminhos.remove(pg)
+                self.abrir_lore = pg.texto
+                self.sessao.lore += 1
+                self.audio.tocar("loja_abre")
+                try:
+                    ids = salvar.dados.setdefault("lore", [])
+                    if pg.texto[0] + self.fase not in ids:
+                        ids.append(pg.texto[0] + self.fase)
+                except Exception:
+                    pass
         for al in self.altares:
             if math.hypot(al.x - jx, al.y - 4 - jy) < 16 and not self.abrir_bencao:
                 self.altares.remove(al)
@@ -705,6 +733,8 @@ class Mundo:
             b.desenhar(tela, cx, cy)
         for al in self.altares:
             al.desenhar(tela, cx, cy, self.tempo)
+        for pg in self.pergaminhos:
+            pg.desenhar(tela, cx, cy, self.tempo)
         fila = []
         for (x, y) in n.pilares:
             if -TAM < x * TAM - cx < LARGURA and -40 < y * TAM - cy < ALTURA + 40:
@@ -877,3 +907,21 @@ class Altar:
         pygame.draw.polygon(tela, (255, 235, 255), [(x, oy - 4), (x + 2, oy), (x, oy + 2), (x - 2, oy)])
         if t % 12 == 0:
             tela.fill((220, 170, 255), (x + random.randint(-6, 6), oy - random.randint(6, 16), 1, 1))
+
+
+class Pergaminho:
+    """Pedaço da história: diário do Chanceler, avisos e cartas."""
+    def __init__(self, x, y, texto):
+        self.x, self.y, self.texto = x, y, texto
+
+    def desenhar(self, tela, cx, cy, t):
+        x, y = int(self.x - cx), int(self.y - cy)
+        bob = int(math.sin(t / 15) * 2)
+        s = pygame.Surface((22, 22), pygame.SRCALPHA)
+        pygame.draw.circle(s, (255, 225, 140, 55 + int(25 * math.sin(t / 10))), (11, 11), 10)
+        tela.blit(s, (x - 11, y - 18 + bob))
+        pygame.draw.rect(tela, (226, 208, 160), (x - 5, y - 12 + bob, 10, 8))
+        pygame.draw.rect(tela, (170, 140, 90), (x - 6, y - 13 + bob, 12, 2))
+        pygame.draw.rect(tela, (170, 140, 90), (x - 6, y - 5 + bob, 12, 2))
+        for k in (-8, -6, -4):
+            tela.fill((110, 82, 50), (x - 3, y + k + bob, 6, 1))

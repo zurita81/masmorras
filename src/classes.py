@@ -51,6 +51,7 @@ class Sessao:
         self.arma_mods = {}
         self.set_arma(self.arma)
         self.compras = []
+        self.lore = 0
         self.perks = {}           # bênçãos escolhidas nesta partida
         self.crit = 0.0
         self.explosao = 0

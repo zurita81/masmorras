@@ -21,6 +21,11 @@ class CenaJogo(Cena):
         self.mundo = None
         self.pausado = False
         self.loja = False
+        self.lore = None          # (título, texto) de um pergaminho aberto
+        self.dialogo = None       # [(nome, texto)] em andamento
+        self.dia_i = 0
+        self.dia_t = 0
+        self.dia_depois = None
         self.bencao = None        # lista de ids oferecidos no altar
         self.ben_sel = 0
         self.loja_sel = 0
@@ -55,6 +60,9 @@ class CenaJogo(Cena):
         m = self.mundo
         ch = m.chefe
         app.audio.musica("chefe" if ch and ch.vivo else ("masmorra" if m.fim is None else None))
+        if self.dialogo or self.lore:
+            self._ler(app, c)
+            return
         if self.bencao:
             self._escolher_bencao(app, c)
             return
@@ -79,6 +87,14 @@ class CenaJogo(Cena):
             app.audio.tocar("clique")
             return
         m.atualizar(entrada)
+        if m.abrir_dialogo:
+            self._iniciar_dialogo(m.abrir_dialogo[0], m.abrir_dialogo[1])
+            m.abrir_dialogo = None
+            return
+        if m.abrir_lore:
+            self.lore, m.abrir_lore = m.abrir_lore, None
+            self.dia_t = 0
+            return
         if m.abrir_bencao:
             self.bencao, self.ben_sel = m.abrir_bencao, 1
             m.abrir_bencao = None
@@ -86,6 +102,10 @@ class CenaJogo(Cena):
             return
         if m.abrir_loja:
             m.abrir_loja = False
+            if not m.vendedor_falou and self.sessao.fase in H.MERCADOR_FALAS:
+                m.vendedor_falou = True
+                self._iniciar_dialogo(H.MERCADOR_FALAS[self.sessao.fase], "loja")
+                return
             self.loja, self.loja_sel = True, 0
             app.audio.tocar("clique")
             return
@@ -108,7 +128,66 @@ class CenaJogo(Cena):
             from cenas_extra import Historia
             slug = self.sessao.personagem
             novo = lambda: CenaJogo(Sessao(slug))
-            app.ir_para(Historia(H.EPILOGO, lambda: FimDeJogo(self.sessao, True, novo)))
+            app.ir_para(Historia([(H.FINAL_HEROI.get(self.sessao.personagem, H.FINAL_HEROI["metamorfo"]), "luz")] + H.EPILOGO, lambda: FimDeJogo(self.sessao, True, novo)))
+
+    def _iniciar_dialogo(self, falas, depois):
+        self.dialogo, self.dia_i, self.dia_t, self.dia_depois = list(falas), 0, 0, depois
+
+    def _ler(self, app, c):
+        """Pergaminho ou diálogo: texto aparece letra por letra; toque/Enter fecha ou avança."""
+        texto = self.lore[1] if self.lore else self.dialogo[self.dia_i][1]
+        self.dia_t += 1
+        pronto = self.dia_t * 1.6 >= len(texto)
+        clique = bool(c.teclas_novas & {pygame.K_RETURN, pygame.K_SPACE, pygame.K_f, pygame.K_j}) or bool(c.toques)
+        if not clique:
+            return
+        if not pronto:
+            self.dia_t = 9999
+            return
+        app.audio.tocar("clique")
+        self.dia_t = 0
+        if self.lore:
+            self.lore = None
+        else:
+            self.dia_i += 1
+            if self.dia_i >= len(self.dialogo):
+                depois, self.dialogo = self.dia_depois, None
+                if depois == "loja":
+                    self.loja, self.loja_sel = True, 0
+
+    def _quebrar(self, texto, largura=34):
+        linhas, atual = [], ""
+        for p in texto.split():
+            if len(atual) + len(p) + 1 > largura:
+                linhas.append(atual)
+                atual = p
+            else:
+                atual = (atual + " " + p).strip()
+        linhas.append(atual)
+        return linhas
+
+    def _desenhar_leitura(self, tela):
+        ui.escurecer(tela, 150)
+        if self.lore:
+            titulo, texto, cor, moldura = self.lore[0], self.lore[1], (226, 208, 160), (170, 140, 90)
+            r = pygame.Rect(50, 70, 380, 112)
+        else:
+            nome, texto = self.dialogo[self.dia_i]
+            titulo = nome
+            cor, moldura = ((240, 130, 140), (150, 40, 60)) if "Rei" in nome else ((130, 210, 255), (60, 110, 160)) if nome == "Ossian" else ((235, 228, 215), (110, 100, 125))
+            r = pygame.Rect(30, 174, 420, 82)
+        ui.painel(tela, r, False)
+        pygame.draw.rect(tela, moldura, r, 1)
+        y = r.y + 8
+        if titulo:
+            ui.texto(tela, titulo, (r.x + 12, y), cor, 20)
+            y += 20
+        mostrado = texto[: int(self.dia_t * 1.6)]
+        for ln in self._quebrar(mostrado, 44 if not self.lore else 40):
+            ui.texto(tela, ln, (r.x + 12, y), (235, 228, 215), 17, sombra=False)
+            y += 14
+        if self.dia_t * 1.6 >= len(texto) and (self.dia_t // 20) % 2 == 0:
+            ui.texto(tela, "▼" if False else "continuar...", (r.right - 10, r.bottom - 16), (170, 160, 180), 13, direita=True, sombra=False)
 
     def _cartas_rect(self):
         return [pygame.Rect(22 + i * 148, 70, 138, 132) for i in range(3)]
@@ -190,7 +269,9 @@ class CenaJogo(Cena):
         m = self.mundo
         m.desenhar(tela)
         self._interface(tela)
-        if self.bencao:
+        if self.dialogo or self.lore:
+            self._desenhar_leitura(tela)
+        elif self.bencao:
             self._desenhar_bencao(tela)
         elif self.loja:
             self._desenhar_loja(tela)
@@ -234,6 +315,8 @@ class CenaJogo(Cena):
         nb = sum(self.sessao.perks.values())
         if nb:
             ui.texto(tela, f"Bênçãos: {nb}", (8, y + 34), (190, 130, 240), 13, sombra=False)
+        if self.sessao.lore:
+            ui.texto(tela, f"Pergaminhos: {self.sessao.lore}", (8, y + 45), (226, 208, 160), 13, sombra=False)
         if not self.pausado and not self.loja and not self.bencao:
             m.minimapa.desenhar(tela, m, m.tempo)
         if m.combo >= 2:
@@ -259,7 +342,7 @@ class CenaJogo(Cena):
             tela.blit(s, (0, 90))
             img1 = ui.fonte(18).render(f"Fase {self.sessao.fase}", False, (200, 170, 100))
             img2 = ui.texto_grande(NOMES_FASES[self.sessao.fase], 28, 1, (240, 224, 190), (180, 140, 90))
-            img3 = ui.fonte(17).render(H.FASE_TEXTO[self.sessao.fase], False, (190, 180, 200))
+            img3 = ui.fonte(17).render(H.FASE_HEROI.get(self.sessao.personagem, {}).get(self.sessao.fase, H.FASE_TEXTO[self.sessao.fase]), False, (190, 180, 200))
             for im in (img1, img2, img3):
                 im.set_alpha(int(255 * max(0, k)))
             tela.blit(img1, ((LARGURA - img1.get_width()) // 2, 93))
