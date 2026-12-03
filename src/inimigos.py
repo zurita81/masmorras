@@ -19,18 +19,22 @@ DEFS = {
                      prep=40, recarga=120, dano=1, tam=32),
     "armadura": dict(nome="Armadura Maldita", hp=9, vel=0.5, larg=14, alt=9, hl=16, ha=26, pontos=30,
                      alcance=28, prep=48, golpe=14, recarga=75, dano=2, tam=32, pesado=True),
+    "mimico": dict(nome="Baú Mímico", hp=7, vel=0.95, larg=12, alt=8, hl=16, ha=14, pontos=45,
+                   alcance=22, prep=20, golpe=14, recarga=40, dano=1, tam=32),
     "rei": dict(nome="Rei Esquecido", hp=60, vel=0.55, larg=22, alt=12, hl=26, ha=44, pontos=300,
                 tam=64, pesado=True),
 }
 LETRAS = {"s": "esqueleto", "b": "morcego", "g": "fantasma", "c": "cultista",
           "a": "armadura", "R": "rei"}
 SANGUE_COR = {"esqueleto": (220, 210, 190), "morcego": (150, 60, 90), "fantasma": (170, 200, 255),
-              "cultista": (170, 60, 200), "armadura": (190, 190, 210), "rei": (255, 200, 90)}
+              "cultista": (170, 60, 200), "armadura": (190, 190, 210), "rei": (255, 200, 90),
+              "mimico": (200, 130, 60)}
 
 _folhas = {}
 
 
 def _quadros(slug):
+    slug = "esqueleto" if slug == "mimico" else slug   # o Mímico é desenhado por código
     if slug not in _folhas:
         folha = pygame.image.load(recursos.caminho("sprites", f"{slug}_inim.png")).convert_alpha()
         t = folha.get_height()
@@ -449,6 +453,72 @@ class Rei(Inimigo):
             pygame.draw.circle(s, (255, 90, 90, 200), (r + 1, r + 1), r, 1)
             tela.blit(s, (self.x - r - 1 - cx, self.y - 6 - r - 1 - cy))
         super().desenhar(tela, cx, cy)
+
+
+class Mimico(Inimigo):
+    """Baú traiçoeiro: parece um baú comum, mas ao ser tocado acorda, persegue e morde."""
+
+    def __init__(self, x, y, regiao=None):
+        super().__init__("mimico", x, y, regiao)
+        self.t = 20
+
+    def ia_mimico(self, m, j, dx, dy, dist):
+        if self.estado == "golpe":   # bote: avança rápido durante a mordida
+            self.andar(m, self.mira_golpe[0] * 2.4, self.mira_golpe[1] * 2.4)
+            self._contato(m, j, 1)
+        self._corpo_a_corpo(m, j, dx, dy, dist)
+
+    def ia(self, m, j, dx, dy, dist):
+        self.ia_mimico(m, j, dx, dy, dist)
+
+    def _acertar(self, m, j):
+        super()._acertar(m, j)
+        m.audio.tocar("mordida")
+
+    def desenhar(self, tela, cx, cy):
+        x, y = int(self.x - cx), int(self.y - cy)
+        branco = self.flash > 0
+        if self.estado == "surgindo":
+            abre, pulo = 1.0, int(abs(math.sin(self.t / 3)) * 5)
+        elif self.estado == "prep":
+            abre, pulo = 1.0, 0
+            x += random.choice((-1, 0, 1)) if self.t % 2 == 0 else 0
+        elif self.estado == "golpe":
+            abre, pulo = 0.0, 1
+        else:
+            abre = 0.4 + 0.35 * math.sin(self.tempo / 3)
+            pulo = int(abs(math.sin(self.tempo / 5)) * 4)
+        pygame.draw.ellipse(tela, (16, 10, 20), (x - 9, y - 3, 18, 6))
+        y -= pulo
+        corpo = (255, 255, 255) if branco else (110, 64, 30)
+        tampa = (255, 255, 255) if branco else (140, 84, 40)
+        ouro = (255, 255, 255) if branco else (240, 190, 60)
+        pygame.draw.rect(tela, corpo, (x - 8, y - 9, 16, 9))
+        pygame.draw.rect(tela, (255, 255, 255) if branco else (60, 34, 16), (x - 8, y - 3, 16, 3))
+        # boca aberta: língua e dentes
+        if abre > 0.15:
+            alt = int(2 + abre * 7)
+            pygame.draw.rect(tela, (90, 14, 26) if not branco else corpo, (x - 7, y - 9 - 1, 14, 2))
+            pygame.draw.rect(tela, (200, 50, 70) if not branco else corpo, (x - 4, y - 9, 8, 2))
+            for k in range(-6, 7, 3):
+                pygame.draw.polygon(tela, (245, 240, 225), [(x + k, y - 9), (x + k + 2, y - 9), (x + k + 1, y - 6)])
+            lid = [(x - 8, y - 9), (x + 8, y - 9), (x + 9, y - 9 - alt - 3), (x - 9, y - 9 - alt - 3)]
+            pygame.draw.polygon(tela, tampa, lid)
+            pygame.draw.line(tela, ouro, lid[3], lid[2], 1)
+            for k in range(-6, 7, 3):
+                pygame.draw.polygon(tela, (245, 240, 225), [(x + k, y - 9), (x + k + 2, y - 9), (x + k + 1, y - 12)])
+            ey = y - 9 - alt
+        else:
+            pygame.draw.rect(tela, tampa, (x - 8, y - 14, 16, 6))
+            pygame.draw.rect(tela, ouro, (x - 8, y - 14, 16, 1))
+            pygame.draw.rect(tela, ouro, (x - 1, y - 11, 2, 4))
+            ey = y - 11
+        if not branco:   # olhos brilhando
+            cor = (255, 70, 70) if self.estado in ("prep", "golpe") else (255, 220, 90)
+            tela.fill(cor, (x - 5, ey - 1, 2, 2))
+            tela.fill(cor, (x + 3, ey - 1, 2, 2))
+        if self.preso:
+            pygame.draw.circle(tela, (90, 190, 80), (x, y), 8, 1)
 
 
 def criar(letra, x, y, regiao):

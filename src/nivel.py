@@ -42,6 +42,7 @@ class Nivel:
         self.spawns = []          # (letra, tx, ty)
         self.itens = []           # (letra, tx, ty)
         self.mercador = None      # (tx, ty)
+        self.baus_def = []        # (letra, tx, ty): C baú comum, N baú mímico
         self.inicio = (TAM * 2, TAM * 3)  # (x do centro, y dos pés)
         for y, linha in enumerate(linhas):
             for x, c in enumerate(linha):
@@ -61,6 +62,8 @@ class Nivel:
                     self.spawns.append((c, x, y))
                 elif c == "M":
                     self.mercador = (x, y)
+                elif c in "CN":
+                    self.baus_def.append((c, x, y))
                 elif c == "h":
                     self.itens.append((c, x, y))
         self.solidos = self.paredes | self.pilares

@@ -6,7 +6,8 @@ numa sala com inimigos, as portas fecham até todos serem derrotados (estilo Sou
 Legenda dos mapas:
   #  parede            t  parede com tocha        o  pilar
   .  chão              P  início do jogador       D  porta (fecha durante a luta)
-  M  mercador   X  portal de saída (2x2)                         h  coração no chão
+  M  mercador   X  portal de saída (2x2)   h  coração no chão
+  C  baú comum  N  baú traiçoeiro (parece baú, mas é um Mímico que ataca)
   s  esqueleto   b  morcego   g  fantasma   c  cultista   a  armadura maldita   R  chefe
 
 Uso:  python tools/gerar_mapas.py
@@ -19,21 +20,23 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = os.path.join(RAIZ, "assets", "niveis")
 
 
-def sala(x, y, w, h, inimigos=None, pilares=(), itens="", inicio=False, portal=False, chefe=None, mercador=None):
-    return dict(mercador=mercador, x=x, y=y, w=w, h=h, inimigos=inimigos or {}, pilares=pilares, itens=itens,
+def sala(x, y, w, h, inimigos=None, pilares=(), itens="", inicio=False, portal=False, chefe=None, mercador=None, baus=()):
+    return dict(mercador=mercador, baus=baus, x=x, y=y, w=w, h=h, inimigos=inimigos or {}, pilares=pilares, itens=itens,
                 inicio=inicio, portal=portal, chefe=chefe)
 
 
 FASES = {
     "1-1": dict(
-        titulo="Portão da Cripta", largura=92, altura=30, seed=11,
+        titulo="Portão da Cripta", largura=92, altura=36, seed=11,
         salas=[
             sala(3, 8, 12, 10, inicio=True),
             sala(22, 6, 16, 13, {"s": 3}, pilares=[(5, 4), (10, 8)]),
             sala(46, 5, 18, 15, {"s": 3, "b": 2}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)]),
             sala(72, 7, 15, 12, {"s": 2, "b": 3}, itens="h", portal=True),
+            # sala do tesouro (opcional): 1 dos 3 baús é um Mímico
+            sala(24, 23, 12, 9, baus=[(2, 4, "C"), (5, 4, "N"), (8, 4, "C")]),
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)]),
     "1-2": dict(
         titulo="Catacumbas", largura=100, altura=48, seed=22,
         salas=[
@@ -43,30 +46,35 @@ FASES = {
             sala(48, 28, 17, 12, {"c": 2, "g": 1, "b": 2}, itens="h", pilares=[(4, 5), (12, 5)]),
             sala(74, 27, 20, 14, {"c": 2, "s": 3, "b": 2, "g": 1}, pilares=[(6, 4), (13, 4), (6, 9), (13, 9)],
                  portal=True),
+            sala(3, 19, 12, 9, itens="h", mercador=(6, 4), pilares=[(2, 2), (9, 2)]),   # sala do mercador
+            sala(22, 21, 17, 9, baus=[(3, 4, "C"), (6, 4, "C"), (10, 4, "N"), (13, 4, "C")]),   # tesouro
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (1, 6)]),
     "1-3": dict(
-        titulo="Salão das Armaduras", largura=124, altura=38, seed=33,
+        titulo="Salão das Armaduras", largura=124, altura=42, seed=33,
         salas=[
             sala(3, 14, 12, 10, inicio=True),
             sala(22, 11, 17, 14, {"a": 1, "s": 2}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
-            sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h", mercador=(9, 12)),
+            sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h"),
             sala(72, 10, 19, 16, {"a": 2, "c": 1, "g": 1},
                  pilares=[(5, 4), (13, 4), (5, 11), (13, 11), (9, 7)]),
             sala(99, 12, 20, 14, {"a": 1, "g": 2, "c": 2, "b": 2}, pilares=[(6, 5), (13, 5), (6, 8), (13, 8)],
                  portal=True),
+            sala(22, 29, 17, 9, itens="h", mercador=(8, 4), pilares=[(3, 2), (13, 2)]),   # sala do mercador
+            sala(72, 30, 19, 9, baus=[(3, 4, "N"), (6, 4, "C"), (9, 4, "C"), (12, 4, "N"), (15, 4, "C")]),   # tesouro
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (1, 5), (3, 6)]),
     "1-4": dict(
-        titulo="Trono do Rei Esquecido", largura=108, altura=34, seed=44,
+        titulo="Trono do Rei Esquecido", largura=108, altura=40, seed=44,
         salas=[
             sala(3, 12, 11, 10, inicio=True),
             sala(21, 9, 17, 15, {"s": 3, "c": 2, "a": 1}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
             sala(45, 11, 12, 11, itens="hh", mercador=(6, 3)),
             sala(64, 3, 39, 26, pilares=[(7, 6), (7, 19), (31, 6), (31, 19), (19, 5), (19, 20)],
                  chefe=(27, 13), portal=True),
+            sala(21, 28, 17, 9, baus=[(3, 4, "C"), (6, 4, "N"), (9, 4, "C"), (12, 4, "N"), (14, 4, "C")]),   # tesouro
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)]),
 }
 
 
@@ -128,6 +136,8 @@ def gerar(nome, cfg):
             g[s["y"] + s["h"] // 2][s["x"] + 3] = "P"
         if s["mercador"]:
             g[s["y"] + s["mercador"][1]][s["x"] + s["mercador"][0]] = "M"
+        for bx, by, letra in s["baus"]:
+            g[s["y"] + by][s["x"] + bx] = letra
         escolhidos = []
 
         def sorteia(letra):
@@ -174,7 +184,8 @@ def gerar(nome, cfg):
             if g[y][x] not in "#to" and (x, y) not in visto:
                 raise RuntimeError(f"{nome}: tile inalcançável em {(x, y)} ({g[y][x]!r})")
     cab = (f"; Fase {nome} - {cfg['titulo']}\n"
-           ";   # parede  t tocha  o pilar  . chão  P início  D porta  X portal  h coração\n"
+           ";   # parede  t tocha  o pilar  . chão  P início  D porta  X portal  h coração  M mercador\n"
+           ";   C baú  N baú mímico\n"
            ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe\n")
     texto = cab + "\n".join("".join(l) for l in g) + "\n"
     os.makedirs(SAIDA, exist_ok=True)

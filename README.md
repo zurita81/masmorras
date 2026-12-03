@@ -109,3 +109,8 @@ Para usar uma música sua, troque o arquivo pelo seu, com o **mesmo nome** (`.og
 e use só músicas livres de direitos autorais.
 
 Fonte: VT323 (SIL Open Font License) em assets/fontes.
+
+## Salas especiais
+- **Sala do Mercador**: sala tranquila (sem inimigos) com loja e corações.
+- **Sala do Tesouro**: vários baús; alguns são **Mímicos** (baús traiçoeiros que mordem). Baús depois das lutas também podem ser Mímicos.
+- Sons gerados por `tools/gerar_sons.py` (síntese suave com reverb; precisa de numpy, scipy e ffmpeg).

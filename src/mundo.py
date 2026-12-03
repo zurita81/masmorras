@@ -129,6 +129,16 @@ class Mundo:
         self._luz = self._criar_luzes()
         for letra, tx, ty in self.nivel.itens:
             self.itens.append(Item("coracao", tx * TAM + 8, ty * TAM + 12))
+        for letra, tx, ty in self.nivel.baus_def:   # salas do tesouro: baús comuns e Mímicos disfarçados
+            b = Bau(tx * TAM + 8, ty * TAM + 13)
+            b.mimico = letra == "N"
+            self.baus.append(b)
+        # avisos ao entrar em salas especiais (só uma vez)
+        self.sala_aviso = {}
+        if self.nivel.mercador:
+            self.sala_aviso[self.nivel.regiao_de.get(self.nivel.mercador)] = "Sala do Mercador"
+        for letra, tx, ty in self.nivel.baus_def:
+            self.sala_aviso.setdefault(self.nivel.regiao_de.get((tx, ty)), "Sala do Tesouro... cuidado com os baús!")
 
     # ---------- consultas ----------
     def inimigo_mais_perto(self, x, y, raio):
@@ -199,7 +209,13 @@ class Mundo:
             if e.tipo == "rei" or random.random() < 0.6:
                 a = random.random() * math.tau
                 self.itens.append(Item("moeda", c.centerx, c.centery, math.cos(a) * 1.8, math.sin(a) * 1.8))
-        if e.tipo != "rei" and random.random() < (0.16 if e.tipo == "armadura" else 0.025):
+        if e.tipo == "mimico":
+            self.soltar_arma(c.centerx, c.centery)
+            for _ in range(8):
+                a = random.random() * math.tau
+                self.itens.append(Item("moeda", c.centerx, c.centery, math.cos(a) * 1.8, math.sin(a) * 1.8))
+            self.itens.append(Item("gema", c.centerx, c.centery, 0.8, 0.8))
+        elif e.tipo != "rei" and random.random() < (0.16 if e.tipo == "armadura" else 0.025):
             self.soltar_arma(c.centerx, c.centery)
         if e.tipo != "rei" and random.random() < 0.07:
             self.itens.append(Item("coracao", c.centerx, c.centery, 0.5, 0.5))
@@ -258,7 +274,9 @@ class Mundo:
                     alvo = (sum(xs) // len(xs), sum(ys) // len(ys))
                     livre = min((t for t in reg["tiles"] if t not in self.nivel.pilares),
                                 key=lambda t: abs(t[0] - alvo[0]) + abs(t[1] - alvo[1]))
-                    self.baus.append(Bau(livre[0] * TAM + 8, livre[1] * TAM + 13))
+                    novo = Bau(livre[0] * TAM + 8, livre[1] * TAM + 13)
+                    novo.mimico = random.random() < 0.15
+                    self.baus.append(novo)
                     self.efeitos.anel(livre[0] * TAM + 8, livre[1] * TAM + 8, 2, 22, (255, 200, 70), 30, 2)
                     self.aviso_txt, self.aviso_t = "Um baú apareceu!", 90
                 self.sessao.gemas += 1 if random.random() < 0.5 else 0
@@ -378,9 +396,16 @@ class Mundo:
         if not j.vivo:
             return
         jx, jy = j.rect.centerx, j.rect.bottom - 4
-        for b in self.baus:
+        for b in list(self.baus):
             if not b.aberto and math.hypot(b.x - jx, b.y - 4 - jy) < 14:
-                self._abrir_bau(b)
+                if getattr(b, "mimico", False):
+                    self._despertar_mimico(b)
+                else:
+                    self._abrir_bau(b)
+        idx = self.nivel.regiao_de.get((j.rect.centerx // TAM, (j.rect.bottom - 3) // TAM))
+        if idx in self.sala_aviso:
+            self.aviso_txt, self.aviso_t = self.sala_aviso.pop(idx), 140
+            self.audio.tocar("loja_abre" if "Mercador" in self.aviso_txt else "sala_abre")
         mp = self.nivel.mercador
         if mp:
             d = math.hypot(mp[0] * TAM + 8 - jx, mp[1] * TAM + 14 - jy)
@@ -471,14 +496,25 @@ class Mundo:
         if velha != "base" or True:
             self.armas_chao.append(ArmaChao(velha, ac.x, ac.y, recusa=90))
         a = achar_arma(slug, s.arma)
-        self.audio.tocar("beno")
+        self.audio.tocar("arma_equipa")
         self.efeitos.faiscas(ac.x, ac.y - 6, RARIDADE_COR[RARIDADE.get(s.arma, 0)], 14, 1.6, 24)
         self.aviso_txt, self.aviso_t = f"Equipou: {a[1]}", 110
+
+    def _despertar_mimico(self, b):
+        """O baú era um Mímico! Vira um inimigo que morde."""
+        self.baus.remove(b)
+        e = ini.Mimico(b.x, b.y + 3)
+        self.inimigos.append(e)
+        self.audio.tocar("mimico")
+        self.efeitos.faiscas(b.x, b.y - 8, (230, 150, 60), 14, 1.8, 24)
+        self.efeitos.anel(b.x, b.y - 4, 3, 26, (230, 70, 70), 16, 2)
+        self.tremor = max(self.tremor, 6)
+        self.aviso_txt, self.aviso_t = "Era um Mímico!", 110
 
     def _abrir_bau(self, b):
         b.aberto = True
         j = self.jogador
-        self.audio.tocar("beno")
+        self.audio.tocar("bau_abre")
         self.efeitos.faiscas(b.x, b.y - 8, (255, 220, 90), 14, 1.8, 26)
         r = random.random()
         if r < 0.5:
@@ -503,8 +539,10 @@ class Mundo:
         if vendido:
             return "Já vendido"
         if s.moedas < preco:
+            self.audio.tocar("erro")
             return "Moedas insuficientes"
         s.moedas -= preco
+        self.audio.tocar("compra")
         self.estoque[i][1] = True
         if id_ == "pocao":
             j.vida = min(j.vida_max, j.vida + 4)
