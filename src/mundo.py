@@ -143,7 +143,7 @@ class Mundo:
             b.mimico = letra == "N"
             self.baus.append(b)
         if self.lore_pendente:   # o primeiro pergaminho fica perto do início
-            self.pergaminhos.append(Pergaminho(self.jogador.rect.centerx + 26, self.jogador.rect.bottom - 2, self.lore_pendente.pop(0)))
+            self.pergaminhos.append(Pergaminho(self.jogador.rect.centerx - 28, self.jogador.rect.bottom - 26, self.lore_pendente.pop(0)))
         # avisos ao entrar em salas especiais (só uma vez)
         self.sala_aviso = {}
         if self.nivel.mercador:
