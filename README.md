@@ -122,3 +122,8 @@ Depois de limpar uma sala pode surgir um **Altar de Bênçãos**: escolha 1 de 3
 - **Pergaminhos** (diário do Chanceler Maren, avisos e a carta de Lis) revelam o verdadeiro motivo do rei. Dois por fase.
 - **Ossian**, o mercador, tem falas próprias; o **Rei Esquecido** conversa com cada herói antes da luta; cada herói tem textos e final próprios.
 - Salas com tapetes, estandartes, correntes, grades, teias, ossos, sangue, poças, entulho e o círculo de runas do chefe (tudo desenhado por código).
+
+## Mini-chefes, salas secretas e Novo Jogo+
+- **Mini-chefes**: o Capitão Ossário (1-2) e o General Ferrugem (1-3) usam os ataques do Rei com menos vida e dão 2 armas, gemas e coração ao cair.
+- **Salas secretas**: cada fase tem uma parede rachada (letra `W` no mapa). Ataque perto dela para quebrar e achar baús e um coração. O gerador (`tools/gerar_mapas.py`, chave `segredo`) cava a sala sozinho.
+- **Novo Jogo+**: depois de vencer, o botão "Novo Jogo+ N" recomeça mantendo bênçãos e arma, com inimigos mais fortes a cada ciclo.
