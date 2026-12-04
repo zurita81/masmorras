@@ -43,11 +43,15 @@ class Nivel:
         self.spawns = []          # (letra, tx, ty)
         self.itens = []           # (letra, tx, ty)
         self.mercador = None      # (tx, ty)
+        self.rachaduras = set()   # paredes rachadas: escondem uma sala secreta
         self.baus_def = []        # (letra, tx, ty): C baú comum, N baú mímico
         self.inicio = (TAM * 2, TAM * 3)  # (x do centro, y dos pés)
         for y, linha in enumerate(linhas):
             for x, c in enumerate(linha):
-                if c in "#t":
+                if c == "W":
+                    self.rachaduras.add((x, y))
+                    self.paredes.add((x, y))
+                elif c in "#t":
                     self.paredes.add((x, y))
                     if c == "t":
                         self.tochas.append((x, y))
@@ -142,8 +146,39 @@ class Nivel:
                 else:
                     tile = self._chao(x, y)
                 img.blit(tile, (x * TAM, y * TAM))
+                if (x, y) in self.rachaduras:
+                    self._rachar(img, x, y)
         self._decorar(img)
         return img
+
+    def _rachar(self, img, x, y):
+        """Pinta rachaduras claras numa parede: é o sinal de que dá para quebrá-la."""
+        px, py = x * TAM, y * TAM
+        cor = (190, 170, 120)
+        sombra = (24, 14, 20)
+        for (a, b, c, d) in ((8, 1, 6, 5), (6, 5, 10, 8), (10, 8, 7, 12), (7, 12, 9, 15), (6, 5, 2, 7)):
+            pygame.draw.line(img, sombra, (px + a + 1, py + b), (px + c + 1, py + d), 1)
+            pygame.draw.line(img, cor, (px + a, py + b), (px + c, py + d), 1)
+
+    def quebrar(self, x, y):
+        """Quebra a parede rachada (x, y) e redesenha o tile e os vizinhos."""
+        t = (x, y)
+        if t not in self.rachaduras:
+            return
+        self.rachaduras.discard(t)
+        self.paredes.discard(t)
+        self.solidos.discard(t)
+        for v in (t, (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            vx, vy = v
+            if not (0 <= vx < self.cols and 0 <= vy < self.lins) or v in self.portas:
+                continue
+            if v in self.paredes:
+                tile = self._frente(vx, vy) if self._tem_frente(vx, vy) else self._topo(vx, vy)
+            else:
+                tile = self._chao(vx, vy)
+            self.imagem.blit(tile, (vx * TAM, vy * TAM))
+            if v in self.rachaduras:
+                self._rachar(self.imagem, vx, vy)
 
     def _decorar(self, img):
         """Detalhes estáticos pintados uma vez no mapa: ossos, sangue, poças, entulho, teias, estandartes,
@@ -161,8 +196,11 @@ class Nivel:
         if self.mercador:
             tapetes.append((self.mercador[0] - 3, self.mercador[1] - 1, 7, 3))
         if self.baus_def:
-            xs = [b[1] for b in self.baus_def]
-            tapetes.append((min(xs) - 1, self.baus_def[0][2] - 1, max(xs) - min(xs) + 3, 3))
+            linhas = {}
+            for _l, bx, by in self.baus_def:
+                linhas.setdefault(by, []).append(bx)
+            for by, xs in linhas.items():
+                tapetes.append((min(xs) - 1, by - 1, max(xs) - min(xs) + 3, 3))
         for tx, ty, tw, th in tapetes:
             r = pygame.Rect(tx * TAM, ty * TAM, tw * TAM, th * TAM)
             tap = alfa(r.w, r.h)

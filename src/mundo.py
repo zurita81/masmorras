@@ -114,6 +114,7 @@ class Mundo:
         self.regiao_ativa = None
         self.chefe = None
         self.minichefe = None
+        self.dica_segredo = False
         self.titulo_t = 150
         self.parada = 0
         self.combo = 0
@@ -393,6 +394,7 @@ class Mundo:
                 armas.especial(self, j)
             if entrada.atacar and j.recarga <= 0:
                 armas.atacar(self, j)
+                self._quebrar_parede(j)
             if j.tempo_lobo > 0:
                 j.tempo_lobo -= 1
                 if j.tempo_lobo == 0:
@@ -421,6 +423,13 @@ class Mundo:
         self.efeitos.atualizar()
         self._interagir()
         self._armas_chao(entrada)
+        if self.nivel.rachaduras and self.tempo % 20 == 0 and not self.dica_segredo and self.aviso_t <= 0:
+            jx, jy = j.rect.center
+            for (tx, ty) in self.nivel.rachaduras:
+                if abs(tx * TAM + 8 - jx) < 44 and abs(ty * TAM + 8 - jy) < 44:
+                    self.dica_segredo = True
+                    self.aviso_txt, self.aviso_t = "Essa parede está rachada... ataque!", 150
+                    break
         # tochas soltam brasas
         if self.tempo % 12 == 0 and self.nivel.tochas:
             tx, ty = random.choice(self.nivel.tochas)
@@ -435,6 +444,19 @@ class Mundo:
         self.camera.seguir(j.rect)
         if self.titulo_t > 0:
             self.titulo_t -= 1
+
+    def _quebrar_parede(self, j):
+        """Atacar perto de uma parede rachada a destrói e revela a sala secreta."""
+        for (tx, ty) in list(self.nivel.rachaduras):
+            cx, cy = tx * TAM + TAM // 2, ty * TAM + TAM // 2
+            if abs(cx - j.rect.centerx) < 30 and abs(cy - j.rect.centery) < 30:
+                self.nivel.quebrar(tx, ty)
+                self.efeitos.faiscas(cx, cy, (170, 150, 120), 18, 1.6, 26, 2)
+                self.efeitos.anel(cx, cy, 2, 22, (230, 200, 120), 24, 1)
+                self.audio.tocar("sala_abre")
+                self.tremor = 8
+                self.aviso_txt, self.aviso_t = "Passagem secreta revelada!", 130
+                self.sessao.segredos = getattr(self.sessao, "segredos", 0) + 1
 
     def _interagir(self):
         j = self.jogador

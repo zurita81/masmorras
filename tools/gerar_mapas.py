@@ -36,7 +36,7 @@ FASES = {
             # sala do tesouro (opcional): 1 dos 3 baús é um Mímico
             sala(24, 23, 12, 9, baus=[(2, 4, "C"), (5, 4, "N"), (8, 4, "C")]),
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)], segredo=[1, 2]),
     "1-2": dict(
         titulo="Catacumbas", largura=100, altura=48, seed=22,
         salas=[
@@ -49,7 +49,7 @@ FASES = {
             sala(3, 19, 12, 9, itens="h", mercador=(6, 4), pilares=[(2, 2), (9, 2)]),   # sala do mercador
             sala(22, 21, 17, 9, baus=[(3, 4, "C"), (6, 4, "C"), (10, 4, "N"), (13, 4, "C")]),   # tesouro
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (1, 6)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (1, 6)], segredo=[2, 3, 1]),
     "1-3": dict(
         titulo="Salão das Armaduras", largura=124, altura=42, seed=33,
         salas=[
@@ -63,7 +63,7 @@ FASES = {
             sala(22, 29, 17, 9, itens="h", mercador=(8, 4), pilares=[(3, 2), (13, 2)]),   # sala do mercador
             sala(72, 30, 19, 9, baus=[(3, 4, "N"), (6, 4, "C"), (9, 4, "C"), (12, 4, "N"), (15, 4, "C")]),   # tesouro
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (1, 5), (3, 6)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (1, 5), (3, 6)], segredo=[1, 2, 4]),
     "1-4": dict(
         titulo="Trono do Rei Esquecido", largura=108, altura=40, seed=44,
         salas=[
@@ -74,7 +74,7 @@ FASES = {
                  chefe=(27, 13), portal=True),
             sala(21, 28, 17, 9, baus=[(3, 4, "C"), (6, 4, "N"), (9, 4, "C"), (12, 4, "N"), (14, 4, "C")]),   # tesouro
         ],
-        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)]),
+        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)], segredo=[1, 2]),
 }
 
 
@@ -117,6 +117,38 @@ def gerar(nome, cfg):
                 for dx in (0, 1):
                     g[y][cx + dx] = "D"
                     portas.append((cx + dx, y))
+
+    # sala secreta: uma câmara escavada na rocha, fechada por uma parede rachada (W) que se quebra atacando
+    wx = wy = None
+    for idx in (cfg.get("segredo", []) + list(range(len(salas))) if cfg.get("segredo") else []):
+        if salas[idx]["inicio"] or salas[idx]["portal"] or salas[idx]["chefe"]:
+            continue
+        s = salas[idx]
+        cx = s["x"] + s["w"] // 2
+        for lado in ("cima", "baixo"):
+            if lado == "cima":
+                y0, wy_ = s["y"] - 6, s["y"] - 1
+            else:
+                y0, wy_ = s["y"] + s["h"] + 1, s["y"] + s["h"]
+            ys = range(y0 - 1, wy_ + 1) if lado == "cima" else range(wy_, y0 + 6)
+            xs = range(cx - 5, cx + 6)
+            if min(ys) < 1 or max(ys) >= H - 1:
+                continue
+            if all(g[y][x] == "#" for y in ys for x in xs if not (x == cx and y == wy_)):
+                for y in range(y0, y0 + 5):
+                    for x in range(cx - 4, cx + 5):
+                        g[y][x] = "."
+                g[wy_][cx] = "W"
+                my = y0 + 2
+                for dx in (-2, 0, 2):
+                    g[my][cx + dx] = "C"
+                g[my + 2][cx] = "h"
+                wx = (cx, wy_)
+                break
+        if wx:
+            break
+    if cfg.get("segredo") and not wx:
+        raise RuntimeError(f"{nome}: sem espaço para a sala secreta")
 
     def perto_porta(x, y, r):
         return any(abs(x - px) + abs(y - py) < r for px, py in portas)
@@ -185,7 +217,7 @@ def gerar(nome, cfg):
                 raise RuntimeError(f"{nome}: tile inalcançável em {(x, y)} ({g[y][x]!r})")
     cab = (f"; Fase {nome} - {cfg['titulo']}\n"
            ";   # parede  t tocha  o pilar  . chão  P início  D porta  X portal  h coração  M mercador\n"
-           ";   C baú  N baú mímico\n"
+           ";   C baú  N baú mímico  W parede rachada (sala secreta)\n"
            ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe  K mini-chefe\n")
     texto = cab + "\n".join("".join(l) for l in g) + "\n"
     os.makedirs(SAIDA, exist_ok=True)
