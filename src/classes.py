@@ -43,7 +43,7 @@ class Sessao:
         self.gemas = 0            # ganhas nesta partida (somadas ao salvo no fim)
         self.dano_mult = 1.0 + 0.1 * mel.get("dano", 0)
         self.vel_mult = 1.0
-        self.ataque_mult = 1.0    # menor = ataca mais rápido
+        self.ataque_mult = 0.85   # menor = ataca mais rápido
         self.esp_mult = 1.0
         self.vamp = 0.0
         self.skin = int(salvar.dados["skin_ativa"].get(personagem, 0))

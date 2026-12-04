@@ -88,8 +88,8 @@ class Mundo:
     def __init__(self, fase, sessao, audio):
         self.fase, self.sessao, self.audio = fase, sessao, audio
         # dificuldade crescente: (vida, velocidade, ritmo de ataque), inimigos extras e ondas
-        self.dif = {"1-1": (1.0, 1.0, 1.0, 0, 1), "1-2": (1.4, 1.1, 1.15, 2, 2),
-                    "1-3": (1.8, 1.15, 1.3, 3, 3), "1-4": (2.2, 1.2, 1.4, 3, 3)}.get(fase, (1, 1, 1, 0, 1))
+        self.dif = {"1-1": (1.0, 1.0, 1.1, 1, 2), "1-2": (1.4, 1.1, 1.25, 3, 3),
+                    "1-3": (1.8, 1.15, 1.4, 4, 3), "1-4": (2.2, 1.2, 1.5, 4, 3)}.get(fase, (1, 1, 1, 0, 1))
         ng = getattr(sessao, "ng", 0)
         if ng:   # Novo Jogo+: tudo mais forte
             d = self.dif

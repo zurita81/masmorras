@@ -14,7 +14,7 @@ class Camera:
         self.y = alvo.centery - ALTURA / 2
         self._limitar()
 
-    def seguir(self, alvo, suavidade=0.12):
+    def seguir(self, alvo, suavidade=0.2):
         tx = alvo.centerx - LARGURA / 2
         ty = alvo.centery - ALTURA / 2 - 16
         self.x += (tx - self.x) * suavidade

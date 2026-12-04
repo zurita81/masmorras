@@ -72,6 +72,7 @@ class Inimigo(Corpo):
         super().__init__(x, y, d["larg"], d["alt"])
         self.tipo, self.d = tipo, d
         hpm, velm, _ = Inimigo.DIF
+        velm *= 1.12   # jogador ficou mais ágil: inimigos acompanham
         self.hp = self.hp_max = max(1, round(d["hp"] * hpm)) if tipo != "rei" else d["hp"] * (1.0 + (hpm - 1) * 0.6)
         self.vel = d["vel"] * velm
         self.regiao = regiao

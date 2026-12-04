@@ -13,9 +13,9 @@ from classes import CLASSES
 from entrada import Entrada  # noqa: F401  (reexportado para os testes)
 
 # ---------- ajustes de sensação (mexa aqui para mudar o jogo) ----------
-VEL = 1.5       # velocidade andando (pixels por quadro, 60 quadros por segundo)
-ACEL = 0.25     # quão rápido chega na velocidade máxima
-ATRITO = 0.30   # quão rápido para ao soltar as teclas
+VEL = 2.0       # velocidade andando (pixels por quadro, 60 quadros por segundo)
+ACEL = 0.55     # quão rápido chega na velocidade máxima
+ATRITO = 0.65   # quão rápido para ao soltar as teclas
 
 
 def _aproximar(valor, alvo, passo):
