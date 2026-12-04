@@ -90,6 +90,10 @@ class Mundo:
         # dificuldade crescente: (vida, velocidade, ritmo de ataque), inimigos extras e ondas
         self.dif = {"1-1": (1.0, 1.0, 1.0, 0, 1), "1-2": (1.4, 1.1, 1.15, 2, 2),
                     "1-3": (1.8, 1.15, 1.3, 3, 3), "1-4": (2.2, 1.2, 1.4, 3, 3)}.get(fase, (1, 1, 1, 0, 1))
+        ng = getattr(sessao, "ng", 0)
+        if ng:   # Novo Jogo+: tudo mais forte
+            d = self.dif
+            self.dif = (d[0] * (1 + 0.6 * ng), d[1] + 0.06 * ng, d[2] + 0.12 * ng, d[3] + ng, min(4, d[4] + (1 if ng else 0)))
         ini.Inimigo.DIF = self.dif[:3]
         self.nivel = Nivel(recursos.caminho("niveis", f"{fase}.txt"))
         x, y = self.nivel.inicio

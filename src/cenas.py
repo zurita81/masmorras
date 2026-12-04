@@ -404,7 +404,7 @@ class FimDeJogo(Cena):
         self.sessao, self.venceu, self.repetir = sessao, venceu, repetir
         self.t = 0
         self.fundo = _tijolos()
-        rot = t("jogar_novamente") if venceu else t("de_novo")
+        rot = ("Novo Jogo+ %d" % (sessao.ng + 1)) if venceu else t("de_novo")
         self.menu = Menu([rot, t("menu_principal")], 188, 200)
         self.brasas = []
 
@@ -445,13 +445,13 @@ class FimDeJogo(Cena):
             (f"Gemas ganhas: +{s.gemas_total}", (130, 210, 255)),
         ]
         if s.perks:
-            nomes = ", ".join(BENCAOS[k][0] + (f" x{v}" if v > 1 else "") for k, v in s.perks.items())
+            nomes = ", ".join((BENCAOS[k][0] if k in BENCAOS else k) + (f" x{v}" if v > 1 else "") for k, v in s.perks.items())
             linhas.append(("Bênçãos: " + (nomes if len(nomes) < 46 else nomes[:43] + "..."), (190, 130, 240)))
         if s.lore:
             linhas.append((f"Pergaminhos lidos: {s.lore}", (226, 208, 160)))
         if not self.venceu and s.algoz:
             linhas.append((f"Derrotado por: {s.algoz}", (230, 110, 110)))
-        y = 50
+        y = 58
         for txt, cor in linhas:
             ui.texto(tela, txt, (LARGURA // 2, y), cor, 16, centro=True)
             y += 13

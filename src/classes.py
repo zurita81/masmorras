@@ -106,3 +106,16 @@ class Sessao:
         a = achar_arma(self.personagem, id_)
         if a:
             self.arma, self.arma_mods = id_, dict(a[4])
+
+
+def sessao_ng(slug, antiga):
+    """Novo Jogo+: recomeça na fase 1 mantendo bênçãos e arma, mas com inimigos mais fortes."""
+    s = Sessao(slug)
+    s.ng = antiga.ng + 1
+    for k in ("perks", "crit", "explosao", "fx_perk", "tiros_extra", "dano_mult", "vel_mult", "ataque_mult",
+              "esp_mult", "vamp", "arma", "arma_mods", "vida_max"):
+        setattr(s, k, getattr(antiga, k))
+    s.vida = s.vida_max
+    s.set_arma(s.arma)
+    s.pontos = antiga.pontos
+    return s
