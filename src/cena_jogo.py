@@ -44,6 +44,7 @@ class CenaJogo(Cena):
         s = self.sessao
         if s.gemas:
             salvar.dados["gemas"] += s.gemas
+            s.gemas_total += s.gemas
             s.gemas = 0
         salvar.dados["recorde"] = max(salvar.dados.get("recorde", 0), s.pontos)
         salvar.gravar()
@@ -112,6 +113,7 @@ class CenaJogo(Cena):
         if self.dica > 0:
             self.dica -= 1
         if m.fim == "morreu":
+            self.sessao.gemas += FASES.index(self.sessao.fase) + self.sessao.abates // 12   # cada partida rende gemas
             self._guardar()
             app.ir_para(FimDeJogo(self.sessao, False, self._repetir))
         elif m.fim == "fase":
@@ -329,6 +331,10 @@ class CenaJogo(Cena):
             ui.texto(tela, f"K: {c['esp_nome']}", (8, ALTURA - 24), ui.BRANCO if pronto >= 1 else ui.CINZA, 14)
             ui.barra(tela, (8, ALTURA - 11, 74, 5), max(0, min(1, pronto)),
                      (110, 150, 240) if pronto >= 1 else (90, 90, 120))
+        mc = m.minichefe
+        if mc and mc.vivo and not (m.chefe and m.chefe.vivo):
+            ui.texto(tela, mc.nome, (LARGURA // 2, ALTURA - 32), (240, 170, 150), 16, centro=True)
+            ui.barra(tela, (LARGURA // 2 - 90, ALTURA - 18, 180, 8), max(0, mc.hp / mc.hp_max), (210, 60, 80))
         ch = m.chefe
         if ch and ch.vivo and ch.estado != "surgindo":
             ui.texto(tela, t("chefe"), (LARGURA // 2, ALTURA - 32), (240, 210, 140), 16, centro=True)

@@ -59,7 +59,7 @@ class Nivel:
                     self.portal.append((x, y))
                 elif c == "P":
                     self.inicio = (x * TAM + TAM // 2, y * TAM + TAM // 2 + 6)
-                elif c in "sbgcaR":
+                elif c in "sbgcaRK":
                     self.spawns.append((c, x, y))
                 elif c == "M":
                     self.mercador = (x, y)

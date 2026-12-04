@@ -42,7 +42,7 @@ FASES = {
         salas=[
             sala(3, 4, 12, 10, inicio=True),
             sala(22, 3, 17, 13, {"s": 3, "b": 2}, pilares=[(5, 4), (11, 4), (5, 8), (11, 8)]),
-            sala(48, 6, 17, 14, {"g": 2, "s": 2}, pilares=[(8, 4), (8, 9)]),
+            sala(48, 6, 17, 14, {"K": 1, "s": 2}, pilares=[(8, 4), (8, 9)]),   # mini-chefe: Capitão Ossário
             sala(48, 28, 17, 12, {"c": 2, "g": 1, "b": 2}, itens="h", pilares=[(4, 5), (12, 5)]),
             sala(74, 27, 20, 14, {"c": 2, "s": 3, "b": 2, "g": 1}, pilares=[(6, 4), (13, 4), (6, 9), (13, 9)],
                  portal=True),
@@ -56,7 +56,7 @@ FASES = {
             sala(3, 14, 12, 10, inicio=True),
             sala(22, 11, 17, 14, {"a": 1, "s": 2}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
             sala(46, 5, 18, 15, {"c": 2, "b": 3}, pilares=[(4, 4), (13, 4), (4, 10), (13, 10)], itens="h"),
-            sala(72, 10, 19, 16, {"a": 2, "c": 1, "g": 1},
+            sala(72, 10, 19, 16, {"K": 1, "a": 1, "c": 1, "g": 1},   # mini-chefe: General Ferrugem
                  pilares=[(5, 4), (13, 4), (5, 11), (13, 11), (9, 7)]),
             sala(99, 12, 20, 14, {"a": 1, "g": 2, "c": 2, "b": 2}, pilares=[(6, 5), (13, 5), (6, 8), (13, 8)],
                  portal=True),
@@ -186,7 +186,7 @@ def gerar(nome, cfg):
     cab = (f"; Fase {nome} - {cfg['titulo']}\n"
            ";   # parede  t tocha  o pilar  . chão  P início  D porta  X portal  h coração  M mercador\n"
            ";   C baú  N baú mímico\n"
-           ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe\n")
+           ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe  K mini-chefe\n")
     texto = cab + "\n".join("".join(l) for l in g) + "\n"
     os.makedirs(SAIDA, exist_ok=True)
     with open(os.path.join(SAIDA, f"{nome}.txt"), "w", encoding="utf-8") as f:
@@ -194,7 +194,7 @@ def gerar(nome, cfg):
     cont = {}
     for linha in g:
         for c in linha:
-            if c in "sbgcaR":
+            if c in "sbgcaRK":
                 cont[c] = cont.get(c, 0) + 1
     return cont
 

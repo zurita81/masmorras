@@ -6,7 +6,7 @@ import sys
 import pygame
 
 import recursos
-from classes import CLASSES, ORDEM
+from classes import CLASSES, NOMES_FASES, ORDEM
 from config import ALTURA, LARGURA
 from idiomas import t
 from opcoes import alternar_tela_cheia, opcoes
@@ -386,6 +386,18 @@ class TelaOpcoes(Cena):
                     ui.texto(tela, sinal, (r.x + 22 if lado < 0 else r.right - 22, r.centery - 6), OURO_ESC, 20, centro=True)
 
 
+DICAS = {
+    "Esqueleto": "esqueletos golpeiam de perto: recue depois do golpe deles.",
+    "Morcego": "morcegos são rápidos: ataque quando eles se aproximam.",
+    "Fantasma": "fantasmas atravessam paredes: fique em movimento.",
+    "Cultista": "cultistas atiram de longe: use os pilares como cobertura.",
+    "Armadura Maldita": "a armadura é lenta: bata e recue, sem ficar parado.",
+    "Baú Mímico": "desconfie de baús em salas com vários: alguns mordem!",
+    "Rei Esquecido": "o rei muda de fase com pouca vida: guarde o poder especial.",
+    "_": "pegue as bênçãos dos altares e gaste moedas na loja entre as lutas.",
+}
+
+
 class FimDeJogo(Cena):
     def __init__(self, sessao, venceu, repetir):
         self.musica = "menu" if venceu else None
@@ -393,7 +405,7 @@ class FimDeJogo(Cena):
         self.t = 0
         self.fundo = _tijolos()
         rot = t("jogar_novamente") if venceu else t("de_novo")
-        self.menu = Menu([rot, t("menu_principal")], 168, 200)
+        self.menu = Menu([rot, t("menu_principal")], 188, 200)
         self.brasas = []
 
     def atualizar(self, app):
@@ -417,11 +429,34 @@ class FimDeJogo(Cena):
     def desenhar(self, tela):
         tela.blit(self.fundo, (0, 0))
         cor = ((240, 220, 140), (190, 120, 40)) if self.venceu else ((220, 60, 60), (100, 10, 30))
-        txt = ui.texto_grande(t("venceu") if self.venceu else t("caiu"), 30, 2, cor[0], cor[1])
-        tela.blit(txt, ((LARGURA - txt.get_width()) // 2, 36))
+        txt = ui.texto_grande(t("venceu") if self.venceu else t("caiu"), 26, 2, cor[0], cor[1])
+        tela.blit(txt, ((LARGURA - txt.get_width()) // 2, 8))
         for b in self.brasas:
             tela.fill((255, 200 - int(b[4] / 2), 70), (int(b[0]), int(b[1]), 2, 2))
-        ui.texto(tela, f"{t('pontos')}: {self.sessao.pontos}", (LARGURA // 2, 112), BRANCO, 24, centro=True)
-        ui.texto(tela, f"{t('moedas')}: {self.sessao.moedas}", (LARGURA // 2, 136), OURO, 20, centro=True)
+        s = self.sessao
+        import salvar
+        from dados import BENCAOS
+        seg = s.tempo // 60
+        linhas = [
+            (f"Fase {s.fase}: {NOMES_FASES.get(s.fase, '')}", (200, 170, 100)),
+            (f"Inimigos derrotados: {s.abates}", BRANCO),
+            (f"Tempo: {seg // 60}:{seg % 60:02d}", BRANCO),
+            (f"Pontos: {s.pontos}   Recorde: {max(s.pontos, salvar.dados.get('recorde', 0))}", BRANCO),
+            (f"Gemas ganhas: +{s.gemas_total}", (130, 210, 255)),
+        ]
+        if s.perks:
+            nomes = ", ".join(BENCAOS[k][0] + (f" x{v}" if v > 1 else "") for k, v in s.perks.items())
+            linhas.append(("Bênçãos: " + (nomes if len(nomes) < 46 else nomes[:43] + "..."), (190, 130, 240)))
+        if s.lore:
+            linhas.append((f"Pergaminhos lidos: {s.lore}", (226, 208, 160)))
+        if not self.venceu and s.algoz:
+            linhas.append((f"Derrotado por: {s.algoz}", (230, 110, 110)))
+        y = 50
+        for txt, cor in linhas:
+            ui.texto(tela, txt, (LARGURA // 2, y), cor, 16, centro=True)
+            y += 13
+        if not self.venceu:
+            dica = DICAS.get(s.algoz, DICAS["_"])
+            ui.texto(tela, "Dica: " + dica, (LARGURA // 2, 164), (170, 165, 150), 14, centro=True, sombra=False)
         if self.t >= 30:
             self.menu.desenhar(tela)

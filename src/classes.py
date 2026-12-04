@@ -52,6 +52,11 @@ class Sessao:
         self.set_arma(self.arma)
         self.compras = []
         self.lore = 0
+        self.abates = 0
+        self.tempo = 0            # quadros jogados
+        self.algoz = ""          # quem causou o último dano
+        self.gemas_total = 0      # gemas ganhas na partida inteira
+        self.ng = 0               # nível do Novo Jogo+ (0 = normal)
         self.perks = {}           # bênçãos escolhidas nesta partida
         self.crit = 0.0
         self.explosao = 0

@@ -19,22 +19,38 @@ DEFS = {
                      prep=40, recarga=120, dano=1, tam=32),
     "armadura": dict(nome="Armadura Maldita", hp=9, vel=0.5, larg=14, alt=9, hl=16, ha=26, pontos=30,
                      alcance=28, prep=48, golpe=14, recarga=75, dano=2, tam=32, pesado=True),
+    "capitao": dict(nome="Capitão Ossário", hp=26, vel=0.62, larg=14, alt=9, hl=16, ha=26, pontos=250,
+                    alcance=28, prep=48, golpe=14, recarga=75, dano=2, tam=32, pesado=True),
     "mimico": dict(nome="Baú Mímico", hp=7, vel=0.95, larg=12, alt=8, hl=16, ha=14, pontos=45,
                    alcance=22, prep=20, golpe=14, recarga=40, dano=1, tam=32),
     "rei": dict(nome="Rei Esquecido", hp=60, vel=0.55, larg=22, alt=12, hl=26, ha=44, pontos=300,
                 tam=64, pesado=True),
 }
 LETRAS = {"s": "esqueleto", "b": "morcego", "g": "fantasma", "c": "cultista",
-          "a": "armadura", "R": "rei"}
+          "a": "armadura", "R": "rei", "K": "capitao"}
 SANGUE_COR = {"esqueleto": (220, 210, 190), "morcego": (150, 60, 90), "fantasma": (170, 200, 255),
               "cultista": (170, 60, 200), "armadura": (190, 190, 210), "rei": (255, 200, 90),
-              "mimico": (200, 130, 60)}
+              "mimico": (200, 130, 60), "capitao": (230, 90, 90)}
 
 _folhas = {}
 
 
 def _quadros(slug):
     slug = "esqueleto" if slug == "mimico" else slug   # o Mímico é desenhado por código
+    if slug == "capitao":   # mini-chefe: a armadura tingida de vermelho
+        if slug not in _folhas:
+            base = _quadros("armadura")
+            novo = []
+            for lista in base:
+                nl = []
+                for q in lista:
+                    q2 = q.copy()
+                    if q2.get_flags() & pygame.SRCALPHA and lista is not base[2] and lista is not base[3]:
+                        q2.fill((255, 120, 110, 255), special_flags=pygame.BLEND_RGBA_MULT)
+                    nl.append(q2)
+                novo.append(nl)
+            _folhas[slug] = tuple(novo)
+        return _folhas[slug]
     if slug not in _folhas:
         folha = pygame.image.load(recursos.caminho("sprites", f"{slug}_inim.png")).convert_alpha()
         t = folha.get_height()
@@ -362,7 +378,7 @@ class Rei(Inimigo):
                 m.efeitos.faiscas(self.x, self.y - 4, (180, 160, 140), 14, 2.0, 20)
                 c = j.caixa
                 if math.hypot(c.centerx - self.x, c.centery - self.y) < 46:
-                    m.dano_jogador(3, (self.x, self.y))
+                    m.dano_jogador(getattr(self, "d_pancada", 3), (self.x, self.y))
                 if self.fase >= 2:
                     self._orbes(m, 8, 0.4, 1.3)
             elif self.estado == "golpe" and self.t <= 0:
@@ -455,6 +471,51 @@ class Rei(Inimigo):
         super().desenhar(tela, cx, cy)
 
 
+class MiniChefe(Rei):
+    """Mini-chefe de meio de fase: usa os ataques do Rei (pancada, orbes, invocar, investida) com menos vida."""
+    NOME = "Capitão Ossário"
+
+    def __init__(self, x, y, regiao=None):
+        Inimigo.__init__(self, "capitao", x, y, regiao)
+        self.fase, self.ataque, self.conjurando = 1, None, False
+        self.espera, self.carga, self.rodada = 70, (0, 0), 0
+        self.d_pancada = 2
+        self.nome = self.NOME
+
+    def _escolher(self, m, dist):
+        escolhas = ["pancada", "pancada", "investida"] + (["orbes", "orbes"] if self.fase >= 2 else [])
+        if self.fase >= 2 and sum(1 for e in m.inimigos if e.vivo and e.tipo == "esqueleto") < 2:
+            escolhas.append("invocar")
+        a = random.choice(escolhas)
+        if a == "pancada" and dist > 60:
+            a = random.choice([x for x in escolhas if x != "pancada"])
+        self.ataque = a
+        if a == "pancada":
+            self.estado, self.t = "prep", (55, 45, 36)[self.fase - 1]
+            self.t_aviso = self.t
+            self.aviso_extra = None
+            self.mira_aviso = (self.x, self.y)
+        elif a == "orbes":
+            self.estado, self.t, self.conjurando = "golpe", 45, True
+        elif a == "invocar":
+            self.estado, self.t, self.conjurando = "golpe", 55, True
+        elif a == "investida":
+            self.estado, self.t = "prep", 34
+
+    def desenhar(self, tela, cx, cy):
+        x, y = int(self.x - cx), int(self.y - cy)
+        pulso = 0.5 + 0.5 * math.sin(self.tempo / 10)
+        aura = pygame.Surface((46, 22), pygame.SRCALPHA)
+        pygame.draw.ellipse(aura, (220, 40, 60, 60 + int(50 * pulso)), (0, 0, 46, 22))
+        tela.blit(aura, (x - 23, y - 9))
+        super().desenhar(tela, cx, cy)
+        if self.vivo and self.estado != "surgindo":
+            k = max(0.0, self.hp / self.hp_max)
+            pygame.draw.rect(tela, (20, 8, 14), (x - 17, y - 42, 34, 5))
+            pygame.draw.rect(tela, (210, 50, 70), (x - 16, y - 41, int(32 * k), 3))
+            pygame.draw.rect(tela, (200, 170, 110), (x - 17, y - 42, 34, 5), 1)
+
+
 class Mimico(Inimigo):
     """Baú traiçoeiro: parece um baú comum, mas ao ser tocado acorda, persegue e morde."""
 
@@ -523,4 +584,8 @@ class Mimico(Inimigo):
 
 def criar(letra, x, y, regiao):
     tipo = LETRAS[letra]
-    return Rei(x, y, regiao) if tipo == "rei" else Inimigo(tipo, x, y, regiao)
+    if tipo == "rei":
+        return Rei(x, y, regiao)
+    if tipo == "capitao":
+        return MiniChefe(x, y, regiao)
+    return Inimigo(tipo, x, y, regiao)

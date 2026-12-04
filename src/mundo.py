@@ -113,6 +113,7 @@ class Mundo:
         self.fim_t = 0
         self.regiao_ativa = None
         self.chefe = None
+        self.minichefe = None
         self.titulo_t = 150
         self.parada = 0
         self.combo = 0
@@ -175,6 +176,8 @@ class Mundo:
         if not j.vivo or j.invul > 0 or j.escudo > 0:
             return
         j.vida -= dano
+        perto = [e for e in self.inimigos if e.vivo and math.hypot(e.x - origem[0], e.y - origem[1]) < 70]
+        self.sessao.algoz = min(perto, key=lambda e: math.hypot(e.x - origem[0], e.y - origem[1])).d["nome"] if perto else "Projétil"
         j.invul, j.flash = 80, 10
         self.tremor = max(self.tremor, 6)
         self.dano_t = 22
@@ -199,6 +202,7 @@ class Mundo:
         cor = ini.SANGUE_COR[e.tipo]
         self.efeitos.faiscas(c.centerx, c.centery, cor, 16, 2.0, 28, 2)
         self.efeitos.anel(c.centerx, c.centery, 2, 16, cor, 10, 1)
+        self.sessao.abates += 1
         self.combo = self.combo + 1 if self.combo_t > 0 else 1
         self.combo_t = 150
         self.sessao.pontos += e.d["pontos"] * max(1, min(self.combo, 8))
@@ -221,7 +225,16 @@ class Mundo:
             if e.tipo == "rei" or random.random() < 0.6:
                 a = random.random() * math.tau
                 self.itens.append(Item("moeda", c.centerx, c.centery, math.cos(a) * 1.8, math.sin(a) * 1.8))
-        if e.tipo == "mimico":
+        if e.tipo == "capitao":
+            self.soltar_arma(c.centerx, c.centery)
+            self.soltar_arma(c.centerx + 14, c.centery + 4)
+            for _ in range(2):
+                self.itens.append(Item("gema", c.centerx, c.centery, random.uniform(-1, 1), random.uniform(-1, 1)))
+            self.itens.append(Item("coracao", c.centerx, c.centery + 8))
+            self.aviso_txt, self.aviso_t = "Mini-chefe derrotado!", 150
+            self.audio.tocar("vitoria")
+            self.tremor = 12
+        elif e.tipo == "mimico":
             self.soltar_arma(c.centerx, c.centery)
             for _ in range(8):
                 a = random.random() * math.tau
@@ -318,7 +331,7 @@ class Mundo:
         self.audio.tocar("sala_fecha")
         self.tremor = max(self.tremor, 4)
         sp = list(reg["spawns"])
-        if len(sp) >= 3 and all(s[0] != "R" for s in sp):
+        if len(sp) >= 3 and all(s[0] not in "RK" for s in sp):
             # reforços: mais inimigos por sala nas fases avançadas
             tipos = [s[0] for s in sp]
             livres = [t for t in reg["tiles"] if t not in self.nivel.pilares and
@@ -337,6 +350,11 @@ class Mundo:
             if e.tipo == "rei":
                 self.chefe = e
                 self.audio.tocar("chefe")
+            elif e.tipo == "capitao":
+                e.nome = "General Ferrugem" if self.fase == "1-3" else "Capitão Ossário"
+                self.minichefe = e
+                self.audio.tocar("chefe")
+                self.aviso_txt, self.aviso_t = "Mini-chefe: " + e.nome + "!", 140
             self.inimigos.append(e)
             self.efeitos.anel(e.x, e.y - 4, 2, 18 if e.tipo != "rei" else 36, (170, 70, 220), 40, 1)
 
@@ -350,6 +368,7 @@ class Mundo:
     # ---------- ciclo ----------
     def atualizar(self, entrada):
         self.tempo += 1
+        self.sessao.tempo += 1
         j = self.jogador
         if self.tremor > 0:
             self.tremor -= 1
