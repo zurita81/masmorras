@@ -60,8 +60,9 @@ o joystick (esquerda), o botão vermelho de ataque e o azul de poder.
 | Ação | Teclado | Celular |
 |------|---------|---------|
 | Mover | WASD / setas | joystick à esquerda |
-| Atacar (mira sozinho) | J, Espaço ou Z | botão vermelho |
-| Poder especial | K, E ou T | botão azul |
+| Atacar (mira sozinho; no PC mira no mouse se não houver inimigo perto) | J, Espaço, Z ou clique esquerdo | botão vermelho |
+| Poder especial | E, K, X, R ou clique direito | botão azul |
+| Esquiva (dash, invulnerável por um instante) | Shift, Ctrl, C ou L | botão verde |
 | Pausa | Esc ou P | botão no canto |
 | Som / Tela cheia | M / F11 | Opções |
 

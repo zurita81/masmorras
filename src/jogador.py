@@ -15,6 +15,9 @@ from entrada import Entrada  # noqa: F401  (reexportado para os testes)
 # ---------- ajustes de sensação (mexa aqui para mudar o jogo) ----------
 VEL = 2.0       # velocidade andando (pixels por quadro, 60 quadros por segundo)
 ACEL = 0.55     # quão rápido chega na velocidade máxima
+DASH_VEL = 5.2   # velocidade da esquiva
+DASH_QUADROS = 9
+DASH_RECARGA = 42
 ATRITO = 0.65   # quão rápido para ao soltar as teclas
 
 
@@ -48,6 +51,9 @@ class Jogador:
         self.esp_cd = 0
         self.esp_cd_max = 1
         self.escudo = 0
+        self.dash_t = 0            # quadros restantes da esquiva
+        self.dash_cd = 0
+        self.dash_dir = (0.0, 1.0)
         self.tempo_lobo = 0
         self.atq_anim = 0
         self.vivo = True
@@ -90,6 +96,18 @@ class Jogador:
             self.esp_cd -= 1
         if self.escudo > 0:
             self.escudo -= 1
+        if self.dash_cd > 0:
+            self.dash_cd -= 1
+        if self.dash_t > 0:
+            self.dash_t -= 1
+            self.vx, self.vy = self.dash_dir[0] * DASH_VEL, self.dash_dir[1] * DASH_VEL
+            self.invul = max(self.invul, 3)
+            self._mover(nivel, 0)
+            self._mover(nivel, 1)
+            if self.dash_t == 0:
+                self.vx *= 0.3
+                self.vy *= 0.3
+            return
         if dx or dy:
             n = math.hypot(dx, dy)  # na diagonal não anda mais rápido
             alvo_x, alvo_y, passo = dx / n * self.vel * mag, dy / n * self.vel * mag, ACEL
@@ -106,6 +124,23 @@ class Jogador:
         self._mover(nivel, 1)
         # um passo a cada 14 quadros (a cada 2 trocas de quadro da animação)
         self.deu_passo = self.andando and self.tempo % 14 == 0
+
+    def esquivar(self, entrada):
+        """Dash curto na direção do movimento (ou da mira), com invulnerabilidade. Retorna True se começou."""
+        if self.dash_cd > 0 or self.dash_t > 0 or not self.vivo:
+            return False
+        dx = int(entrada.direita) - int(entrada.esquerda)
+        dy = int(entrada.baixo) - int(entrada.cima)
+        if entrada.ax or entrada.ay:
+            dx, dy = entrada.ax, entrada.ay
+        if not (dx or dy):
+            dx, dy = self.mira
+        n = math.hypot(dx, dy) or 1.0
+        self.dash_dir = (dx / n, dy / n)
+        self.dash_t, self.dash_cd = DASH_QUADROS, DASH_RECARGA
+        self.invul = max(self.invul, DASH_QUADROS + 6)
+        self._virar(dx, dy)
+        return True
 
     def _virar(self, dx, dy):
         if abs(dx) > 0.01 and abs(dx) >= abs(dy) * 0.8:

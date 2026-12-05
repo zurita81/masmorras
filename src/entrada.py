@@ -11,11 +11,13 @@ from opcoes import opcoes
 BOT_ATQ = (424, 206, 27)    # x, y, raio
 BOT_ESP = (368, 232, 18)
 BOT_PAUSA = (458, 16, 12)
+BOT_DASH = (438, 156, 16)
 JOY_R = 30
 JOY_PADRAO = (70, 205)
 
 T_ATQ = (pygame.K_j, pygame.K_SPACE, pygame.K_z)
-T_ESP = (pygame.K_k, pygame.K_e, pygame.K_x, pygame.K_t, pygame.K_LSHIFT)
+T_ESP = (pygame.K_k, pygame.K_e, pygame.K_x, pygame.K_t, pygame.K_r)
+T_DASH = (pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_LCTRL, pygame.K_l, pygame.K_c)
 T_TROCAR = (pygame.K_f, pygame.K_q, pygame.K_RETURN)
 T_PAUSA = (pygame.K_ESCAPE, pygame.K_p)
 
@@ -32,6 +34,8 @@ class Entrada:
     especial: bool = False   # só no quadro em que foi apertado
     trocar: bool = False     # trocar de arma (F/Q/Enter ou toque no painel)
     pausa: bool = False
+    esquiva: bool = False    # dash: só no quadro em que foi apertado
+    mouse: tuple = None      # no PC: posição do mouse (para mirar)
 
 
 class Controle:
@@ -40,6 +44,7 @@ class Controle:
         self.toques = []         # toques novos neste quadro (coordenadas internas)
         self.teclas_novas = set()
         self.especial_novo = False
+        self.esquiva_nova = False
         self.trocar_novo = False
         self.painel_trocar = None
         self.pausa_nova = False
@@ -73,6 +78,7 @@ class Controle:
         self.toques = []
         self.teclas_novas = set()
         self.especial_novo = False
+        self.esquiva_nova = False
         self.trocar_novo = False
         self.pausa_nova = False
         self.hover_novo = False
@@ -86,6 +92,8 @@ class Controle:
             self.teclas_novas.add(ev.key)
             if ev.key in T_ESP:
                 self.especial_novo = True
+            if ev.key in T_DASH:
+                self.esquiva_nova = True
             if ev.key in T_TROCAR:
                 self.trocar_novo = True
             if ev.key in T_PAUSA:
@@ -103,6 +111,9 @@ class Controle:
             if getattr(ev, "touch", False) or self.dedo_detectado:
                 return
             self._descer("m", *self._interno(*ev.pos))
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 3:
+            if not (getattr(ev, "touch", False) or self.dedo_detectado) and self.pontos_ok():
+                self.especial_novo = True   # botão direito = poder
         elif ev.type == pygame.MOUSEMOTION:
             if not (getattr(ev, "touch", False) or self.dedo_detectado):
                 self.hover = self._interno(*ev.pos)
@@ -111,6 +122,9 @@ class Controle:
                     self._mover("m", *self.hover)
         elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
             self._subir("m")
+
+    def pontos_ok(self):
+        return True
 
     def _dentro(self, circ, x, y):
         return math.hypot(x - circ[0], y - circ[1]) <= circ[2] + 8
@@ -126,6 +140,9 @@ class Controle:
             if self._dentro(BOT_PAUSA, x, y):
                 papel = "pausa"
                 self.pausa_nova = True
+            elif self._dentro(BOT_DASH, x, y):
+                papel = "dash"
+                self.esquiva_nova = True
             elif self._dentro(BOT_ATQ, x, y):
                 papel = "atq"
             elif self._dentro(BOT_ESP, x, y):
@@ -156,6 +173,8 @@ class Controle:
             baixo=t[pygame.K_DOWN] or t[pygame.K_s],
             atacar=any(t[k] for k in T_ATQ),
             especial=self.especial_novo,
+            esquiva=self.esquiva_nova,
+            mouse=None if self.toque_ativo else self.hover,
             trocar=self.trocar_novo,
             pausa=self.pausa_nova,
         )
@@ -176,7 +195,7 @@ class Controle:
         return e
 
     # ---------- desenho dos controles ----------
-    def desenhar(self, tela, esp_pronto=1.0):
+    def desenhar(self, tela, esp_pronto=1.0, dash_pronto=1.0):
         if not self.toque_ativo:
             return
         s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
@@ -209,6 +228,15 @@ class Controle:
         for ang in range(0, 360, 90):
             a = math.radians(ang)
             pygame.draw.line(s, (255, 255, 255, 220), (x, y), (x + math.cos(a) * 9, y + math.sin(a) * 9), 2)
+        x, y = BOT_DASH[:2]
+        pygame.draw.circle(s, (70, 190, 140, 130) if dash_pronto >= 1 else (50, 70, 70, 110), (x, y), BOT_DASH[2])
+        pygame.draw.circle(s, (200, 255, 225, 170), (x, y), BOT_DASH[2], 2)
+        for oy in (-5, 0, 5):   # ícone: três riscos de velocidade
+            pygame.draw.line(s, (255, 255, 255, 220), (x - 8, y + oy), (x + 4 - abs(oy) // 2, y + oy), 2)
+        pygame.draw.polygon(s, (255, 255, 255, 230), [(x + 3, y - 6), (x + 10, y), (x + 3, y + 6)])
+        if dash_pronto < 1:
+            r = pygame.Rect(x - 13, y - 13, 26, 26)
+            pygame.draw.arc(s, (230, 255, 240, 200), r, math.pi / 2, math.pi / 2 + math.tau * dash_pronto, 3)
         x, y = BOT_PAUSA[:2]
         pygame.draw.circle(s, (0, 0, 0, 110), (x, y), BOT_PAUSA[2])
         pygame.draw.rect(s, (255, 255, 255, 220), (x - 4, y - 5, 3, 10))

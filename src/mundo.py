@@ -394,6 +394,14 @@ class Mundo:
             if j.deu_passo:
                 self.audio.tocar("passo")
                 self.efeitos.faiscas(j.rect.centerx, j.rect.bottom - 1, (96, 86, 90), 3, 0.5, 16, 1)
+            if entrada.esquiva and j.esquivar(entrada):
+                self.audio.tocar("passo")
+                self.efeitos.faiscas(j.rect.centerx, j.rect.bottom - 2, (170, 200, 230), 8, 1.0, 14, 1)
+            if entrada.mouse and entrada.atacar and j.dash_t <= 0:   # PC: mira com o mouse
+                ax_, ay_ = entrada.mouse[0] + self.camera.ix - j.peito[0], entrada.mouse[1] + self.camera.iy - j.peito[1]
+                if abs(ax_) + abs(ay_) > 4:
+                    n_ = math.hypot(ax_, ay_)
+                    j.mira = (ax_ / n_, ay_ / n_)
             if entrada.especial:
                 armas.especial(self, j)
             if entrada.atacar and j.recarga <= 0:

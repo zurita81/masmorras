@@ -331,7 +331,7 @@ class CenaJogo(Cena):
             pronto = 1 - j.esp_cd / max(1, j.esp_cd_max) if j.personagem != "lobo" else j.tempo_lobo / 480
             if j.personagem == "metamorfo" and j.esp_cd <= 0:
                 pronto = 1
-            ui.texto(tela, f"K: {c['esp_nome']}", (8, ALTURA - 24), ui.BRANCO if pronto >= 1 else ui.CINZA, 14)
+            ui.texto(tela, f"E: {c['esp_nome']}", (8, ALTURA - 24), ui.BRANCO if pronto >= 1 else ui.CINZA, 14)
             ui.barra(tela, (8, ALTURA - 11, 74, 5), max(0, min(1, pronto)),
                      (110, 150, 240) if pronto >= 1 else (90, 90, 120))
         mc = m.minichefe
@@ -362,7 +362,7 @@ class CenaJogo(Cena):
             ui.texto(tela, txt, (LARGURA // 2, 168), (230, 220, 200), 16, centro=True)
         if not self.pausado and not self.loja:
             pronto = 1.0 if j.personagem == "lobo" else 1 - j.esp_cd / max(1, j.esp_cd_max)
-            self._ctrl.desenhar(tela, pronto)
+            self._ctrl.desenhar(tela, pronto, 1 - j.dash_cd / 42)
 
 
 class _Retomar(Cena):
