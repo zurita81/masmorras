@@ -3,6 +3,7 @@ import math
 import random
 
 import pygame
+from icones_armas import icone as icone_arma
 
 import armas
 import historia
@@ -551,6 +552,10 @@ class Mundo:
         pygame.draw.rect(tela, cor, r, 1)
         ui.texto(tela, nova[1], (r.x + 6, r.y + 4), cor, 19)
         ui.texto(tela, RARIDADE_NOME[rar], (r.right - 6, r.y + 5), cor, 16, direita=True)
+        ic = icone_arma(slug, ac.id)
+        pygame.draw.rect(tela, (30, 20, 38), (r.right - 36, r.y + 20, 30, 30))
+        pygame.draw.rect(tela, cor, (r.right - 36, r.y + 20, 30, 30), 1)
+        tela.blit(ic, (r.right - 35 + 1, r.y + 21 + 1))
         ui.texto(tela, nova[2], (r.x + 6, r.y + 18), (190, 180, 170), 16, sombra=False)
 
         def linha(x, y, nome, novo, velho, fmt="%g"):
@@ -581,7 +586,7 @@ class Mundo:
             fase = {"1-1": 0, "1-2": 1, "1-3": 2, "1-4": 3}.get(self.fase, 0)
             peso = [w * (1 + (fase if RARIDADE.get(a[0], 0) >= 2 else 0)) for w, a in zip(peso, pool)]
             arma_id = random.choices(pool, peso)[0][0]
-        self.armas_chao.append(ArmaChao(arma_id, x, y))
+        self.armas_chao.append(ArmaChao(arma_id, x, y, classe=slug))
         self.efeitos.anel(x, y, 2, 20, RARIDADE_COR[RARIDADE.get(arma_id, 0)], 30, 2)
 
     def _trocar_arma(self, ac):
@@ -591,7 +596,7 @@ class Mundo:
         s.set_arma(ac.id)
         ac.vivo = False
         if velha != "base" or True:
-            self.armas_chao.append(ArmaChao(velha, ac.x, ac.y, recusa=90))
+            self.armas_chao.append(ArmaChao(velha, ac.x, ac.y, recusa=90, classe=slug))
         a = achar_arma(slug, s.arma)
         self.audio.tocar("arma_equipa")
         self.efeitos.faiscas(ac.x, ac.y - 6, RARIDADE_COR[RARIDADE.get(s.arma, 0)], 14, 1.6, 24)
@@ -915,8 +920,9 @@ class Bau:
 
 class ArmaChao:
     """Arma caída no chão: brilha na cor da raridade; o jogador escolhe se troca."""
-    def __init__(self, id_, x, y, recusa=0):
+    def __init__(self, id_, x, y, recusa=0, classe="cavaleiro"):
         self.id, self.x, self.y = id_, x, y
+        self.classe = classe
         self.t = random.randint(0, 60)
         self.vivo = True
         self.recusa = recusa
@@ -931,9 +937,8 @@ class ArmaChao:
         s = pygame.Surface((26, 26), pygame.SRCALPHA)
         pygame.draw.circle(s, cor + (brilho,), (13, 13), 12)
         tela.blit(s, (x - 13, y - 17 + bob))
-        pygame.draw.line(tela, (60, 40, 30), (x - 5, y - 2 + bob), (x + 5, y - 12 + bob), 3)
-        pygame.draw.line(tela, cor, (x - 4, y - 3 + bob), (x + 6, y - 13 + bob), 1)
-        pygame.draw.line(tela, (255, 255, 255), (x + 1, y - 7 + bob), (x + 4, y - 10 + bob), 1)
+        ic = icone_arma(self.classe, self.id)
+        tela.blit(ic, (x - ic.get_width() // 2, y - ic.get_height() + bob - 2))
         if rar >= 2 and self.t % 14 == 0:
             tela.fill(cor, (x + random.randint(-6, 6), y - random.randint(8, 18), 1, 1))
         if perto:
