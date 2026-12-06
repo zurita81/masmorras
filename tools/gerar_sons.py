@@ -423,6 +423,65 @@ def erro():
     return seno(sweep(240, 170, d), d) * env(d, 0.004, 9) * 0.5 + grave(serra(sweep(240, 170, d), d), 800) * env(d, 0.004, 9) * 0.2
 
 
+def dash():  # esquiva: sopro rápido de vento
+    d = 0.2
+    vento = banda(ruido(d), 700, 4200) * sopro(d, 0.35) * 0.9
+    corte = seno(sweep(900, 260, d), d) * env(d, 0.004, 14) * 0.25
+    return vento + corte
+
+
+def efx_fogo():  # camada de fogo: estalo + rugido curto
+    d = 0.3
+    chama = banda(ruido(d), 500, 3200) * sopro(d, 0.3) * 0.8
+    estalo = agudo(ruido(0.05), 2500) * env(0.05, 0.001, 30) * 0.5
+    return reverb(mistura(chama, estalo, atraso(estalo * 0.6, 0.09)), 0.2, 0.15)
+
+
+def efx_gelo():  # camada de gelo: cristal tilintando
+    d = 0.4
+    a = fm(2093, 0.3, 3.0, 1.2, 9) * sino_env(0.3, 0.002, 9) * 0.5
+    b = fm(2793, 0.3, 3.0, 1.0, 10) * sino_env(0.3, 0.002, 10) * 0.4
+    return reverb(mistura(a, atraso(b, 0.05), atraso(a * 0.5, 0.11)), 0.3, 0.2)
+
+
+def efx_veneno():  # camada de veneno: borbulhar
+    d = 0.35
+    bolhas = np.zeros(int(SR * d))
+    for i, t0 in enumerate((0.0, 0.07, 0.15, 0.22)):
+        f0 = 260 + 90 * i
+        b = seno(sweep(f0, f0 * 2.2, 0.08, 0.7), 0.08) * env(0.08, 0.003, 14) * 0.5
+        i0 = int(SR * t0)
+        bolhas[i0:i0 + len(b)] += b
+    return bolhas + banda(ruido(d), 900, 2600) * sopro(d, 0.4) * 0.25
+
+
+def efx_sangue():  # camada de sangue: golpe molhado
+    d = 0.22
+    chape = grave(ruido(d), 900) * env(d, 0.002, 16) * 0.9
+    baque = seno(sweep(150, 60, d), d) * env(d, 0.002, 14) * 0.6
+    return chape + baque
+
+
+def efx_raio():  # camada de trovão: estalo elétrico
+    d = 0.3
+    zap = agudo(ruido(d), 1800) * env(d, 0.001, 22) * 0.6
+    ar = fm(sweep(1800, 300, d, 0.6), d, 3, 3.5, 12) * env(d, 0.001, 10) * 0.4
+    return reverb(zap + ar, 0.25, 0.18)
+
+
+def pesada():  # arma pesada: baque grave
+    d = 0.3
+    return seno(sweep(130, 45, d, 0.6), d) * env(d, 0.002, 9) * 1.0 + grave(ruido(d), 600) * env(d, 0.002, 18) * 0.5
+
+
+def quebra():  # parede secreta quebrando
+    d = 0.6
+    pedra = grave(ruido(d), 1200) * env(d, 0.002, 7) * 0.9
+    rachado = agudo(ruido(0.12), 1500) * env(0.12, 0.001, 25) * 0.5
+    baque = seno(sweep(110, 40, d, 0.5), d) * env(d, 0.003, 8) * 0.8
+    return reverb(mistura(pedra, baque, rachado, atraso(rachado * 0.5, 0.15)), 0.35, 0.2)
+
+
 SONS = {
     "passo": passo, "espada": espada, "acerto": acerto, "dano": dano, "moeda": moeda,
     "flecha": flecha, "magia": magia, "uivo": uivo, "sala_fecha": sala_fecha,
@@ -436,6 +495,8 @@ SONS = {
     "esp_cura": esp_cura, "esp_chuva": esp_chuva, "beno": beno, "onda": onda, "portal": portal,
     "bau_abre": bau_abre, "mimico": mimico, "mordida": mordida, "compra": compra,
     "loja_abre": loja_abre, "arma_equipa": arma_equipa, "erro": erro,
+    "dash": dash, "efx_fogo": efx_fogo, "efx_gelo": efx_gelo, "efx_veneno": efx_veneno, "efx_sangue": efx_sangue,
+    "efx_raio": efx_raio, "pesada": pesada, "quebra": quebra,
 }
 
 

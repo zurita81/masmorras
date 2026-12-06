@@ -16,20 +16,23 @@ NOMES = ("passo", "espada", "acerto", "dano", "moeda", "flecha", "magia", "uivo"
          "dano_cavaleiro", "dano_mago", "dano_druida", "dano_arqueiro", "dano_metamorfo", "dano_lobo",
          "atq_cavaleiro", "atq_mago", "atq_druida", "atq_arqueiro", "atq_metamorfo", "atq_lobo",
          "morte_inimigo", "esp_escudo", "esp_nova", "esp_cura", "esp_chuva", "beno", "onda",
-         "bau_abre", "mimico", "mordida", "compra", "loja_abre", "arma_equipa", "erro")
+         "bau_abre", "mimico", "mordida", "compra", "loja_abre", "arma_equipa", "erro",
+         "dash", "efx_fogo", "efx_gelo", "efx_veneno", "efx_sangue", "efx_raio", "pesada", "quebra")
 
 # volume de cada som (0 a 1); passos bem baixinhos para não cansar
 VOLUMES = {"passo": 0.16, "clique": 0.2, "acerto": 0.2, "moeda": 0.2, "morte_inimigo": 0.24,
            "atq_cavaleiro": 0.2, "atq_mago": 0.2, "atq_druida": 0.2, "atq_arqueiro": 0.2,
            "atq_metamorfo": 0.2, "atq_lobo": 0.2, "espada": 0.2, "magia": 0.2, "flecha": 0.2,
-           "mordida": 0.25, "mimico": 0.28, "bau_abre": 0.24, "compra": 0.22, "loja_abre": 0.22, "arma_equipa": 0.22}
+           "mordida": 0.25, "mimico": 0.28, "bau_abre": 0.24, "compra": 0.22, "loja_abre": 0.22, "arma_equipa": 0.22,
+           "dash": 0.2, "efx_fogo": 0.16, "efx_gelo": 0.16, "efx_veneno": 0.16, "efx_sangue": 0.16, "efx_raio": 0.16,
+           "pesada": 0.2, "quebra": 0.26}
 PADRAO = 0.24
 VOLUME_MUSICA = 0.2
 # intervalo mínimo (ms) entre dois sons iguais: evita "metralhadora" de sons que satura
 INTERVALO = {"passo": 200, "acerto": 110, "moeda": 80, "morte_inimigo": 120, "dano": 250}
 INTERVALO_PADRAO = 90
 PRIORIDADE = {"dano", "dano_cavaleiro", "dano_mago", "dano_druida", "dano_arqueiro", "dano_metamorfo",
-              "dano_lobo", "mimico", "mordida", "portal", "sala_fecha", "sala_abre", "derrota", "vitoria", "chefe", "beno", "bau_abre", "compra"}
+              "dano_lobo", "mimico", "mordida", "portal", "sala_fecha", "sala_abre", "derrota", "vitoria", "chefe", "beno", "bau_abre", "compra", "quebra"}
 
 
 class Audio:

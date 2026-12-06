@@ -393,7 +393,7 @@ class Mundo:
         if j.vivo and self.fim != "jogo":
             j.atualizar(entrada, self.nivel)
             if j.deu_passo:
-                self.audio.tocar("passo")
+                self.audio.tocar("dash")
                 self.efeitos.faiscas(j.rect.centerx, j.rect.bottom - 1, (96, 86, 90), 3, 0.5, 16, 1)
             if entrada.esquiva and j.esquivar(entrada):
                 self.audio.tocar("passo")
@@ -466,7 +466,7 @@ class Mundo:
                 self.nivel.quebrar(tx, ty)
                 self.efeitos.faiscas(cx, cy, (170, 150, 120), 18, 1.6, 26, 2)
                 self.efeitos.anel(cx, cy, 2, 22, (230, 200, 120), 24, 1)
-                self.audio.tocar("sala_abre")
+                self.audio.tocar("quebra")
                 self.tremor = 8
                 self.aviso_txt, self.aviso_t = "Passagem secreta revelada!", 130
                 self.sessao.segredos = getattr(self.sessao, "segredos", 0) + 1

@@ -42,6 +42,16 @@ def atacar(m, j):
     gelo = mod.get("gelo", 0)
     fx = {k: mod[k] for k in ("fogo", "veneno", "sangue") if mod.get(k)}
     m.audio.tocar("atq_" + j.personagem)
+    # cada arma soa diferente: camada do efeito (gelo, fogo, veneno, sangue, trovão) e, nas pesadas, um baque
+    for _k, _som in (("gelo", "efx_gelo"), ("fogo", "efx_fogo"), ("veneno", "efx_veneno"), ("sangue", "efx_sangue")):
+        if mod.get(_k):
+            m.audio.tocar(_som)
+            break
+    else:
+        if s.arma in ("trovao", "tormenta"):
+            m.audio.tocar("efx_raio")
+    if mod.get("dano", 1.0) >= 1.5 or mod.get("recarga", 1.0) >= 1.5:
+        m.audio.tocar("pesada")
     if golpe in ("espada", "garra", "mordida"):
         ang = math.atan2(my, mx)
         acertou = False
