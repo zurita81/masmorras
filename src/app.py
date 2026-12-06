@@ -4,6 +4,7 @@ O laço é "async" de propósito: é o que a ferramenta pygbag exige
 para publicar o jogo no navegador (PC e celular).
 """
 import asyncio
+import time
 import sys
 
 import pygame
@@ -57,7 +58,11 @@ class App:
         self.cena = self.proxima
         self.proxima = None
         self.fase_fade = "entrando"
-        self.cena.entrar(self)
+        self.audio.pausar()
+        try:
+            self.cena.entrar(self)
+        finally:
+            self.audio.retomar()
         self.audio.musica(getattr(self.cena, 'musica', 'menu'))
         self._ligar(self.cena)
 
@@ -165,6 +170,8 @@ async def _jogar(max_quadros=None, bot=None):
     quadros = 0
     lento = False
     lentos = 0
+    carencia = 0     # quadros sem avaliar o desempenho (depois de um engasgo: troca de fase, voltar à aba)
+    t_ant = time.perf_counter()
     esc, off, jtam = 1.0, (0, 0), janela.get_size()
     while app.rodando:
         app.controle.novo_quadro()
@@ -203,7 +210,15 @@ async def _jogar(max_quadros=None, bot=None):
             app.controle.definir_janela(jtam, esc, off)
             pygame.display.flip()
         relogio.tick(FPS)
-        if quadros % 30 == 29:
+        agora = time.perf_counter()
+        if agora - t_ant > 0.25:    # quadro muito longo: carregou a fase ou o navegador estava com a aba escondida
+            carencia = 90
+            lentos = 0
+            lento = False
+        t_ant = agora
+        if carencia > 0:
+            carencia -= 1
+        elif quadros % 30 == 29:
             fps = relogio.get_fps() if hasattr(relogio, "get_fps") else 60
             if 0 < fps < 40:
                 lentos += 1

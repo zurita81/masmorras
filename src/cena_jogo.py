@@ -61,7 +61,7 @@ class CenaJogo(Cena):
         c = app.controle
         m = self.mundo
         ch = m.chefe
-        app.audio.musica("chefe" if ch and ch.vivo else ("masmorra" if m.fim is None else None))
+        app.audio.musica("chefe" if ch and ch.vivo else ("masmorra" if m.fim is None else app.audio.faixa))
         if self.dialogo or self.lore:
             self._ler(app, c)
             return

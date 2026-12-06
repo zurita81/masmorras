@@ -44,6 +44,7 @@ class Audio:
         self.faixa = None
         self.ultimo = {}
         self.som_musica = None
+        self._cache_musica = {}   # músicas já carregadas: trocar de faixa não decodifica de novo (evita engasgo)
         self.web = sys.platform == "emscripten"
         try:
             if not pygame.mixer.get_init():
@@ -102,7 +103,9 @@ class Audio:
             for ext in (".ogg", ".mp3"):
                 caminho = recursos.caminho("musica", nome + ext)
                 if os.path.exists(caminho) and self.web:
-                    self.som_musica = pygame.mixer.Sound(caminho)   # carrega inteira na memória
+                    if nome not in self._cache_musica:
+                        self._cache_musica[nome] = pygame.mixer.Sound(caminho)   # carrega inteira na memória
+                    self.som_musica = self._cache_musica[nome]
                     self.aplicar_volume()
                     self.som_musica.play(-1, fade_ms=800)
                     return
@@ -113,6 +116,23 @@ class Audio:
                     return
         except pygame.error:
             pass
+
+    def pausar(self):
+        """Congela o som durante um trabalho pesado (montar a fase): evita o 'toquinho' de áudio travado."""
+        if self.ativo:
+            try:
+                pygame.mixer.pause()
+                pygame.mixer.music.pause()
+            except pygame.error:
+                pass
+
+    def retomar(self):
+        if self.ativo:
+            try:
+                pygame.mixer.unpause()
+                pygame.mixer.music.unpause()
+            except pygame.error:
+                pass
 
     def alternar_mudo(self):
         self.mudo = not self.mudo
