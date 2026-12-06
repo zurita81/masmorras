@@ -10,23 +10,23 @@ ARMAS = {
     ],
     "mago": [
         ("base", "Cajado Arcano", "Raio arcano.", 0, {}),
-        ("gelido", "Cajado Gélido", "Congela inimigos por 1 segundo.", 14, dict(gelo=60, recarga=1.15)),
-        ("trovao", "Cajado do Trovão", "Dispara 2 raios.", 12, dict(tiros=2, dano=0.8)),
+        ("gelido", "Cajado Gélido", "Congela inimigos por 1 segundo.", 14, dict(gelo=60, dano=1.15, recarga=1.1)),
+        ("trovao", "Cajado do Trovão", "Dispara 2 raios.", 12, dict(tiros=2, dano=0.75, recarga=1.1)),
     ],
     "druida": [
         ("base", "Cajado de Mata", "Espinho teleguiado.", 0, {}),
-        ("leque", "Cajado de Espinhos", "3 espinhos em leque.", 14, dict(tiros=3, dano=0.7, recarga=1.15)),
-        ("veneno", "Cajado Venenoso", "Envenena e rouba vida (8%).", 12, dict(veneno=300, vamp=0.08)),
+        ("leque", "Cajado de Espinhos", "3 espinhos em leque.", 14, dict(tiros=3, dano=0.6, recarga=1.15)),
+        ("veneno", "Cajado Venenoso", "Envenena e rouba vida (8%).", 12, dict(veneno=300, vamp=0.06, dano=1.0)),
     ],
     "arqueiro": [
         ("base", "Arco Curto", "Flecha veloz.", 0, {}),
-        ("longo", "Arco Longo", "Flechas atravessam inimigos.", 14, dict(perfura=True, recarga=1.2, alcance=1.2)),
-        ("besta", "Besta Pesada", "Dano +80%, bem mais lenta.", 12, dict(dano=1.8, recarga=1.6)),
+        ("longo", "Arco Longo", "Flechas atravessam inimigos.", 14, dict(perfura=True, dano=1.25, recarga=1.2, alcance=1.2)),
+        ("besta", "Besta Pesada", "Dano +100%, bem mais lenta.", 12, dict(dano=2.0, recarga=1.6)),
     ],
     "metamorfo": [
         ("base", "Garras de Fera", "Garras rápidas.", 0, {}),
-        ("sangue", "Garras Sangrentas", "Rouba vida ao acertar (12%).", 14, dict(vamp=0.12)),
-        ("presas", "Presas Gélidas", "Congela inimigos por 1 segundo.", 12, dict(gelo=60, dano=0.9)),
+        ("sangue", "Garras Sangrentas", "Rouba vida ao acertar (12%).", 14, dict(vamp=0.12, dano=1.05)),
+        ("presas", "Presas Gélidas", "Congela inimigos por 1 segundo.", 12, dict(gelo=60, dano=1.1)),
     ],
 }
 
@@ -60,34 +60,34 @@ ITENS_LOJA = {
 # armas que só aparecem em baús e no chão (efeitos: fogo, veneno, sangue = duração em quadros)
 ARMAS_BAU = {
     "cavaleiro": [
-        ("chama", "Espada Flamejante", "Queima os inimigos.", 0, dict(fogo=200, dano=1.1)),
-        ("peconha", "Lâmina Peçonhenta", "Envenena por 5 segundos.", 0, dict(veneno=300, recarga=0.9)),
-        ("cutelo", "Cutelo Sangrento", "Causa sangramento, golpes largos.", 0, dict(sangue=260, dano=1.25, arco=1.3, recarga=1.15)),
-        ("real", "Espada do Rei Caído", "Dano +40%, mais rápida e rouba vida.", 0, dict(dano=1.4, recarga=0.85, vamp=0.1, fogo=120)),
+        ("chama", "Espada Flamejante", "Queima os inimigos.", 0, dict(fogo=200, dano=1.25)),
+        ("peconha", "Lâmina Peçonhenta", "Envenena por 5 segundos.", 0, dict(veneno=300, dano=1.1, recarga=0.95)),
+        ("cutelo", "Cutelo Sangrento", "Causa sangramento, golpes largos.", 0, dict(sangue=260, dano=1.35, arco=1.3, recarga=1.15)),
+        ("real", "Espada do Rei Caído", "Dano +45%, mais rápida, rouba vida e queima.", 0, dict(dano=1.45, recarga=0.9, vamp=0.1, fogo=140)),
     ],
     "mago": [
-        ("inferno", "Cajado Infernal", "Raios incendiários.", 0, dict(fogo=240, dano=1.1)),
-        ("peste", "Cajado da Peste", "Veneno e disparo rápido.", 0, dict(veneno=320, recarga=0.85, dano=0.9)),
-        ("tormenta", "Cajado da Tormenta", "3 raios que congelam.", 0, dict(tiros=3, gelo=40, dano=0.7, recarga=1.2)),
-        ("sangrento", "Cajado Carmesim", "Sangramento + rouba vida.", 0, dict(sangue=260, vamp=0.1, dano=1.15)),
+        ("inferno", "Cajado Infernal", "Raios incendiários.", 0, dict(fogo=240, dano=1.25)),
+        ("peste", "Cajado da Peste", "Veneno e disparo rápido.", 0, dict(veneno=320, recarga=0.9, dano=1.05)),
+        ("tormenta", "Cajado da Tormenta", "3 raios que congelam.", 0, dict(tiros=3, gelo=40, dano=0.68, recarga=1.2)),
+        ("sangrento", "Cajado Carmesim", "Sangramento + rouba vida.", 0, dict(sangue=260, vamp=0.12, dano=1.45, recarga=0.95)),
     ],
     "druida": [
-        ("brasa", "Cajado de Brasas", "2 espinhos de fogo.", 0, dict(fogo=200, tiros=2, dano=0.85)),
-        ("geada", "Cajado da Geada", "Espinhos que congelam.", 0, dict(gelo=70, dano=1.1, recarga=1.1)),
-        ("espinheiro", "Cajado do Espinheiro", "5 espinhos em leque venenosos.", 0, dict(veneno=240, tiros=5, dano=0.5, recarga=1.3)),
-        ("sangue_v", "Cajado Rubro", "Sangramento prolongado.", 0, dict(sangue=330, dano=1.2)),
+        ("brasa", "Cajado de Brasas", "2 espinhos de fogo.", 0, dict(fogo=200, tiros=2, dano=0.72, recarga=1.0)),
+        ("geada", "Cajado da Geada", "Espinhos que congelam.", 0, dict(gelo=70, dano=1.3, recarga=1.1)),
+        ("espinheiro", "Cajado do Espinheiro", "5 espinhos em leque venenosos.", 0, dict(veneno=240, tiros=5, dano=0.6, recarga=1.25)),
+        ("sangue_v", "Cajado Rubro", "Sangramento prolongado.", 0, dict(sangue=330, dano=1.5, vamp=0.1, recarga=1.0)),
     ],
     "arqueiro": [
-        ("flamas", "Arco Flamejante", "Flechas em chamas atravessam.", 0, dict(fogo=200, perfura=True, recarga=1.1)),
-        ("serpente", "Arco da Serpente", "Flechas venenosas, rápido.", 0, dict(veneno=300, recarga=0.85, dano=0.9)),
-        ("cacador", "Arco do Caçador", "Sangramento, alcance +30%.", 0, dict(sangue=280, alcance=1.3, dano=1.15)),
-        ("tripla", "Arco Triplo", "3 flechas em leque.", 0, dict(tiros=3, dano=0.75, recarga=1.15)),
+        ("flamas", "Arco Flamejante", "Flechas em chamas atravessam.", 0, dict(fogo=200, perfura=True, dano=1.2, recarga=1.1)),
+        ("serpente", "Arco da Serpente", "Flechas venenosas, rápido.", 0, dict(veneno=300, recarga=0.85, dano=1.1)),
+        ("cacador", "Arco do Caçador", "Sangramento, alcance +30%.", 0, dict(sangue=280, alcance=1.3, dano=1.2)),
+        ("tripla", "Arco Triplo", "3 flechas em leque que atravessam.", 0, dict(tiros=3, dano=0.72, recarga=1.0, perfura=True, vamp=0.05)),
     ],
     "metamorfo": [
-        ("ignea", "Garras Ígneas", "Queimam ao rasgar.", 0, dict(fogo=200, dano=1.1)),
-        ("toxina", "Garras Tóxicas", "Veneno e golpes rápidos.", 0, dict(veneno=300, recarga=0.85)),
-        ("rasgo", "Garras Dilaceradoras", "Sangramento e dano +20%.", 0, dict(sangue=280, dano=1.2)),
-        ("alfa", "Garras do Alfa", "Dano +45%, gelo e sangue.", 0, dict(dano=1.45, gelo=40, sangue=200, recarga=1.1)),
+        ("ignea", "Garras Ígneas", "Queimam ao rasgar.", 0, dict(fogo=200, dano=1.2)),
+        ("toxina", "Garras Tóxicas", "Veneno e golpes rápidos.", 0, dict(veneno=300, dano=1.1, recarga=0.9)),
+        ("rasgo", "Garras Dilaceradoras", "Sangramento e dano +20%.", 0, dict(sangue=280, dano=1.2, recarga=0.98)),
+        ("alfa", "Garras do Alfa", "Dano +45%, gelo e sangue.", 0, dict(dano=1.45, gelo=40, sangue=200, vamp=0.08, recarga=1.05)),
     ],
 }
 

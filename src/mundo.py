@@ -395,6 +395,8 @@ class Mundo:
             if j.deu_passo:
                 self.audio.tocar("dash")
                 self.efeitos.faiscas(j.rect.centerx, j.rect.bottom - 1, (96, 86, 90), 3, 0.5, 16, 1)
+            if j.personagem == "lobo" and self.tempo % 3 == 0 and (abs(j.vx) + abs(j.vy)) > 0.8:   # lobo deixa rastro de sombra
+                self.efeitos.particulas.append([j.rect.centerx + random.uniform(-3, 3), j.rect.bottom - 4, 0, -0.05, 14, 14, random.choice(((120, 130, 170), (70, 75, 110))), 2, 0])
             if entrada.esquiva and j.esquivar(entrada):
                 self.audio.tocar("passo")
                 self.efeitos.faiscas(j.rect.centerx, j.rect.bottom - 2, (170, 200, 230), 8, 1.0, 14, 1)

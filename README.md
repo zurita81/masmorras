@@ -128,3 +128,8 @@ Depois de limpar uma sala pode surgir um **Altar de Bênçãos**: escolha 1 de 3
 - **Mini-chefes**: o Capitão Ossário (1-2) e o General Ferrugem (1-3) usam os ataques do Rei com menos vida e dão 2 armas, gemas e coração ao cair.
 - **Salas secretas**: cada fase tem uma parede rachada (letra `W` no mapa). Ataque perto dela para quebrar e achar baús e um coração. O gerador (`tools/gerar_mapas.py`, chave `segredo`) cava a sala sozinho.
 - **Novo Jogo+**: depois de vencer, o botão "Novo Jogo+ N" recomeça mantendo bênçãos e arma, com inimigos mais fortes a cada ciclo.
+
+## Armas: elementos e balanceamento
+- Armas com efeito têm visual próprio: fogo (laranja, rastro que sobe), gelo (azul, brilhos), veneno (verde, pinga), sangue (vermelho, gotas), trovão (amarelo, estalos) — projéteis, golpes e impactos.
+- Raridade = poder: comum ≈ 1,0 · rara ≈ 1,2 · épica ≈ 1,4 · lendária ≈ 1,9 (índice de dano/s com bônus de efeitos).
+- Metamorfo: garras agora riscam três cortes cruzados; o lobo deixa rastro de sombra.

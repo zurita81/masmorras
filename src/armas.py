@@ -17,6 +17,21 @@ def _heal(m, j, chance):
         m.efeitos.texto(j.peito[0], j.peito[1] - 20, "+½", (120, 255, 140))
 
 
+def ELEM_COR(el):
+    from projeteis import ELEM
+    return ELEM[el][1]
+
+
+def elemento(arma_id, mod):
+    """Elemento visual da arma (define a cor dos golpes e projéteis)."""
+    if arma_id in ("trovao",):
+        return "raio"
+    for k in ("fogo", "gelo", "veneno", "sangue"):
+        if mod.get(k):
+            return k
+    return None
+
+
 def atacar(m, j):
     c = CLASSES[j.personagem]
     s = m.sessao
@@ -66,6 +81,8 @@ def atacar(m, j):
             da = (math.atan2(dy, dx) - ang + math.pi) % math.tau - math.pi
             if abs(da) <= arco / 2 or d < 10:
                 e.levar_dano(m, dano, (dx, dy), 3.2)
+                if elemento(s.arma, mod):
+                    m.efeitos.faiscas(b.centerx, b.centery, ELEM_COR(elemento(s.arma, mod)), 6, 1.3, 16)
                 if gelo:
                     e.preso = max(e.preso, gelo)
                 if fx:
@@ -73,7 +90,21 @@ def atacar(m, j):
                 _heal(m, j, vamp)
                 acertou = True
         cor = {"espada": (240, 240, 255), "garra": (255, 230, 200), "mordida": (255, 255, 255)}[golpe]
-        m.efeitos.arco(px + mx * 6, py + my * 6, ang, alcance * 0.8, arco, cor)
+        el = elemento(s.arma, mod)
+        if el:
+            from projeteis import ELEM
+            cor = ELEM[el][2] if golpe != "garra" else ELEM[el][1]
+            for _ in range(6):   # faíscas do elemento ao longo do golpe
+                aa = ang + random.uniform(-arco / 2, arco / 2)
+                rr = random.uniform(0.4, 1.0) * alcance
+                m.efeitos.faiscas(px + math.cos(aa) * rr, py + math.sin(aa) * rr, ELEM[el][random.randint(1, 2)], 1, 0.6, 14)
+        if golpe == "garra":    # garras: três riscos cruzados em vez de um arco só
+            for dd in (-0.45, 0.0, 0.45):
+                m.efeitos.arco(px + mx * 6, py + my * 6, ang + dd, alcance * (0.9 if dd == 0 else 0.7), arco * 0.45, cor, 11)
+        else:
+            m.efeitos.arco(px + mx * 6, py + my * 6, ang, alcance * 0.8, arco, cor)
+            if el:
+                m.efeitos.arco(px + mx * 6, py + my * 6, ang, alcance * 0.55, arco * 0.8, ELEM_COR(el), 6)
         if acertou:
             m.tremor = max(m.tremor, 2)
             m.parada = max(m.parada, 2)
@@ -88,8 +119,9 @@ def atacar(m, j):
                  golpe, raio=3, vida=vida, perfura=bool(mod.get("perfura")),
                  tele=0.12 if golpe == "espinho" else 0.0, recuo=2.0)
         p.gelo, p.vamp, p.fx = gelo, vamp, fx
+        p.elem = elemento(s.arma, mod)
         m.proj.append(p)
-    m.efeitos.faiscas(px + mx * 8, py + my * 8, p._cor(), 3, 0.8, 8)
+    m.efeitos.faiscas(px + mx * 8, py + my * 8, p._cor(), 3 if not p.elem else 7, 0.8, 8)
 
 
 def especial(m, j):

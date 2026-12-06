@@ -1,9 +1,45 @@
 """Projéteis: orbes dos inimigos e magias/flechas/espinhos do jogador."""
 import math
+import random
 
 import pygame
 
 _cache = {}
+
+# paleta de cada elemento: (escuro, médio, claro). Armas com efeito soltam projéteis dessa cor.
+ELEM = {"fogo": ((150, 30, 20), (255, 120, 40), (255, 235, 120)),
+        "gelo": ((40, 100, 180), (130, 215, 255), (240, 252, 255)),
+        "veneno": ((40, 90, 40), (130, 225, 80), (220, 255, 150)),
+        "sangue": ((90, 10, 30), (215, 40, 65), (255, 150, 150)),
+        "raio": ((190, 130, 20), (255, 225, 60), (255, 255, 210))}
+
+
+def _tingir(img, elem):
+    """Recolore um sprite pelo brilho de cada pixel, usando a paleta do elemento."""
+    esc, med, cla = ELEM[elem]
+    s = img.copy()
+    w, h = s.get_size()
+    for x in range(w):
+        for y in range(h):
+            r, g, b, a = s.get_at((x, y))
+            if a == 0:
+                continue
+            lum = (r + g + b) / 765
+            if lum < 0.5:
+                k = lum / 0.5
+                c = [esc[i] + (med[i] - esc[i]) * k for i in range(3)]
+            else:
+                k = (lum - 0.5) / 0.5
+                c = [med[i] + (cla[i] - med[i]) * k for i in range(3)]
+            s.set_at((x, y), (int(c[0]), int(c[1]), int(c[2]), a))
+    return s
+
+
+def sprite(tipo, elem=None):
+    chave = (tipo, elem)
+    if chave not in _cache:
+        _cache[chave] = _tingir(_base(tipo), elem) if elem else _base(tipo)
+    return _cache[chave]
 
 
 def _base(tipo):
@@ -48,6 +84,7 @@ class Proj:
         self.gelo = 0
         self.vamp = 0
         self.fx = {}
+        self.elem = None
         self.vivo = True
         self.tempo = 0
 
@@ -81,10 +118,36 @@ class Proj:
                 return
             if self._bater(m):
                 return
-        if self.tempo % 3 == 0:
-            m.efeitos.particulas.append([self.x, self.y, 0, 0, 10, 10, self._cor(), 1, 0])
+        self._rastro(m)
+
+    def _rastro(self, m):
+        """Cada elemento deixa um rastro diferente: fogo sobe, gelo brilha, veneno pinga, sangue cai, raio estala."""
+        e = self.elem
+        pt = m.efeitos.particulas   # [x, y, vx, vy, vida, vida_max, cor, tamanho, gravidade]
+        if not e:
+            if self.tempo % 3 == 0:
+                pt.append([self.x, self.y, 0, 0, 10, 10, self._cor(), 1, 0])
+            return
+        esc, med, cla = ELEM[e]
+        if e == "fogo":
+            if self.tempo % 2 == 0:
+                pt.append([self.x + random.uniform(-1, 1), self.y, random.uniform(-.2, .2), -0.35, 16, 16, random.choice((med, cla, esc)), 1, -0.01])
+        elif e == "gelo":
+            if self.tempo % 3 == 0:
+                pt.append([self.x + random.uniform(-3, 3), self.y + random.uniform(-3, 3), 0, 0, 18, 18, random.choice((cla, med)), 1, 0])
+        elif e == "veneno":
+            if self.tempo % 3 == 0:
+                pt.append([self.x, self.y, 0, 0.1, 18, 18, random.choice((med, esc)), 1, 0.04])
+        elif e == "sangue":
+            if self.tempo % 2 == 0:
+                pt.append([self.x, self.y, random.uniform(-.2, .2), 0.2, 14, 14, random.choice((med, esc)), 1, 0.05])
+        elif e == "raio":
+            if self.tempo % 2 == 0:
+                pt.append([self.x + random.uniform(-4, 4), self.y + random.uniform(-4, 4), 0, 0, 6, 6, random.choice((cla, med)), 1, 0])
 
     def _cor(self):
+        if self.elem:
+            return ELEM[self.elem][1]
         return {"orbe": (200, 90, 240), "magia": (120, 200, 255), "espinho": (130, 210, 90),
                 "flecha": (230, 220, 200)}.get(self.tipo, (255, 255, 255))
 
@@ -94,6 +157,9 @@ class Proj:
             for e in m.inimigos:
                 if e.vivo and id(e) not in self.acertou and cx.colliderect(e.caixa()) and e.estado != "surgindo":
                     self.acertou.add(id(e))
+                    if self.elem:
+                        m.efeitos.faiscas(self.x, self.y, ELEM[self.elem][1], 7, 1.4, 16)
+                        m.efeitos.faiscas(self.x, self.y, ELEM[self.elem][2], 3, 0.8, 10)
                     dx, dy = self.vx, self.vy
                     e.levar_dano(m, self.dano, (dx, dy), self.recuo)
                     if self.gelo:
@@ -122,7 +188,7 @@ class Proj:
         return False
 
     def desenhar(self, tela, cx, cy):
-        img = _base(self.tipo)
+        img = sprite(self.tipo, self.elem if self.amigo else None)
         if self.tipo in ("espinho", "flecha"):
             ang = -math.degrees(math.atan2(self.vy, self.vx))
             img = pygame.transform.rotate(img, ang)
