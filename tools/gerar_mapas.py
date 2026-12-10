@@ -143,6 +143,7 @@ def gerar(nome, cfg):
                 for dx in (-2, 0, 2):
                     g[my][cx + dx] = "C"
                 g[my + 2][cx] = "h"
+                g[my - 1][cx] = "L"
                 wx = (cx, wy_)
                 break
         if wx:

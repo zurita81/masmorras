@@ -133,7 +133,7 @@ class CenaJogo(Cena):
             antiga = self.sessao
             from classes import sessao_ng
             novo = lambda: CenaJogo(sessao_ng(slug, antiga))
-            app.ir_para(Historia([(H.FINAL_HEROI.get(self.sessao.personagem, H.FINAL_HEROI["metamorfo"]), "luz")] + H.EPILOGO, lambda: FimDeJogo(self.sessao, True, novo)))
+            app.ir_para(Historia([(H.FINAL_HEROI.get(self.sessao.personagem, H.FINAL_HEROI["metamorfo"]), "luz")] + (H.EPILOGO_VERDADEIRO if self.sessao.paginas >= 3 else H.EPILOGO), lambda: FimDeJogo(self.sessao, True, novo)))
 
     def _iniciar_dialogo(self, falas, depois):
         self.dialogo, self.dia_i, self.dia_t, self.dia_depois = list(falas), 0, 0, depois
@@ -346,17 +346,19 @@ class CenaJogo(Cena):
             ui.texto(tela, m.aviso_txt, (LARGURA // 2, 70), (255, 235, 170), 24, centro=True)
         if m.titulo_t > 0 and not self.pausado:
             k = min(1.0, m.titulo_t / 40, (150 - m.titulo_t) / 30)
-            s = pygame.Surface((LARGURA, 66), pygame.SRCALPHA)
+            s = pygame.Surface((LARGURA, 84), pygame.SRCALPHA)
             s.fill((0, 0, 0, int(150 * max(0, k))))
             tela.blit(s, (0, 90))
             img1 = ui.fonte(18).render(f"Fase {self.sessao.fase}" + (f"  -  Novo Jogo+ {self.sessao.ng}" if self.sessao.ng else ""), False, (200, 170, 100))
             img2 = ui.texto_grande(NOMES_FASES[self.sessao.fase], 28, 1, (240, 224, 190), (180, 140, 90))
             img3 = ui.fonte(17).render(H.FASE_HEROI.get(self.sessao.personagem, {}).get(self.sessao.fase, H.FASE_TEXTO[self.sessao.fase]), False, (190, 180, 200))
-            for im in (img1, img2, img3):
+            img4 = ui.fonte(16).render(H.SILENCIO.get(self.sessao.fase, ""), False, (200, 110, 130))
+            for im in (img1, img2, img3, img4):
                 im.set_alpha(int(255 * max(0, k)))
             tela.blit(img1, ((LARGURA - img1.get_width()) // 2, 93))
             tela.blit(img2, ((LARGURA - img2.get_width()) // 2, 108))
             tela.blit(img3, ((LARGURA - img3.get_width()) // 2, 134))
+            tela.blit(img4, ((LARGURA - img4.get_width()) // 2, 153))
         if self.dica > 0 and not self.pausado and self.sessao.fase == "1-1":
             txt = t("dica_toque") if self._toque_ativo else t("dica_teclado")
             ui.texto(tela, txt, (LARGURA // 2, 168), (230, 220, 200), 16, centro=True)

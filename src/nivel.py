@@ -43,6 +43,7 @@ class Nivel:
         self.spawns = []          # (letra, tx, ty)
         self.itens = []           # (letra, tx, ty)
         self.mercador = None      # (tx, ty)
+        self.lores_def = []       # pergaminhos fixos (páginas secretas)
         self.rachaduras = set()   # paredes rachadas: escondem uma sala secreta
         self.baus_def = []        # (letra, tx, ty): C baú comum, N baú mímico
         self.inicio = (TAM * 2, TAM * 3)  # (x do centro, y dos pés)
@@ -69,6 +70,8 @@ class Nivel:
                     self.mercador = (x, y)
                 elif c in "CN":
                     self.baus_def.append((c, x, y))
+                elif c == "L":
+                    self.lores_def.append((x, y))
                 elif c == "h":
                     self.itens.append((c, x, y))
         self.solidos = self.paredes | self.pilares

@@ -134,6 +134,7 @@ class Mundo:
         self.abrir_dialogo = None   # (lista de (nome, texto), depois)
         self.vendedor_falou = False
         self.chefe_falou = False
+        self.minichefe_falou = False
         self.aviso_txt, self.aviso_t = "", 0
         self.minimapa = Minimapa(self.nivel)
         self.abrir_loja = False
@@ -149,6 +150,11 @@ class Mundo:
             b = Bau(tx * TAM + 8, ty * TAM + 13)
             b.mimico = letra == "N"
             self.baus.append(b)
+        for _l, tx, ty in [(0,) + t for t in self.nivel.lores_def]:   # página secreta (sala escondida)
+            if fase in historia.LORE_SECRETO:
+                pg = Pergaminho(tx * TAM + 8, ty * TAM + 12, historia.LORE_SECRETO[fase])
+                pg.secreto = True
+                self.pergaminhos.append(pg)
         if self.lore_pendente:   # o primeiro pergaminho fica perto do início
             self.pergaminhos.append(Pergaminho(self.jogador.rect.centerx - 28, self.jogador.rect.bottom - 26, self.lore_pendente.pop(0)))
         # avisos ao entrar em salas especiais (só uma vez)
@@ -332,6 +338,10 @@ class Mundo:
             self.chefe_falou = True
             rei, resp = historia.FALA_REI[self.sessao.personagem if self.sessao.personagem in historia.FALA_REI else "metamorfo"]
             self.abrir_dialogo = ([("Rei Esquecido", rei), ("", resp), ("Rei Esquecido", historia.FALA_REI_FIM)], None)
+        if any(s[0] == "K" for s in reg["spawns"]) and not self.minichefe_falou:
+            self.minichefe_falou = True
+            falas = historia.GENERAL_FALAS if self.fase == "1-3" else historia.CAPITAO_FALAS
+            self.abrir_dialogo = (falas, None)
         self.regiao_ativa = idx
         self.nivel.fechar(reg["portas"])
         self.audio.tocar("sala_fecha")
@@ -489,6 +499,8 @@ class Mundo:
                 self.pergaminhos.remove(pg)
                 self.abrir_lore = pg.texto
                 self.sessao.lore += 1
+                if getattr(pg, "secreto", False):
+                    self.sessao.paginas += 1
                 self.audio.tocar("loja_abre")
                 try:
                     ids = salvar.dados.setdefault("lore", [])

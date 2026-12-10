@@ -6,11 +6,11 @@ ESTUDIO = "Desafio de Jogos em Python"
 FEITO_COM = ["Python", "Pygame", "Claude Code", "GitHub"]
 
 INTRO = [
-    ("Há mil anos, o reino de Valdoria prosperava sob a luz do Rei Aldric, o Justo.", "castelo"),
-    ("Mas Aldric temia a morte. Em segredo, selou um pacto com as trevas para viver para sempre.", "pacto"),
-    ("O pacto cobrou seu preço: o reino inteiro foi esquecido. E o rei virou o Rei Esquecido, "
-     "preso ao trono, devorando as almas de quem se perdeu em sua cripta.", "pacto"),
-    ("Agora a Cripta voltou a se abrir. Cinco heróis ouviram o chamado...", "cripta"),
+    ("Valdoria, há mil anos. A Rainha Elara morreu de uma doença que ninguém soube nomear. Logo depois, a pequena princesa Lis começou a apagar.", "castelo"),
+    ("O Rei Aldric, o Justo, fez o que nenhum rei deveria fazer: respondeu à voz que sussurrava dos subterrâneos.", "pacto"),
+    ("\"Eu posso curá-la\", disse o Silêncio. \"O preço é pequeno. Apenas... o esquecimento.\"", "pacto"),
+    ("Lis viveu. Valdoria não. Cada nome, cada rosto, cada memória do reino foi apagada. Só a cripta lembrou.", "pacto"),
+    ("Mil anos depois, o Silêncio chamou cinco estranhos. Chamou cada um pelo nome que já tinham esquecido.", "cripta"),
 ]
 HEROIS = {
     "cavaleiro": "Sir Gael, último guardião do Portão, jurou proteger quem não pode se defender.",
@@ -24,8 +24,19 @@ FINAL_INTRO = "Desça. Liberte as almas. Quebre a maldição."
 EPILOGO = [
     ("O Rei Esquecido tomba. A maldição se parte como vidro.", "luz"),
     ("As almas presas por mil anos finalmente se libertam, e o nome de Valdoria volta a ser lembrado.", "luz"),
-    ("Mas, no fundo da cripta, uma nova porta se abre... e algo ainda maior desperta.", "cripta"),
-    ("Fim do Capítulo 1.   Continua em breve...", "cripta"),
+    ("Mas o Silêncio não estava preso aqui. Ele só estava esperando. Ouvindo. Aprendendo o gosto dos nomes.", "cripta"),
+    ("No fundo da cripta, uma porta de gelo se abre. Do outro lado, uma cidade inteira de gente que ainda se lembra... e não deveria.", "cripta"),
+    ("Fim do Capítulo 1.   Continua no Capítulo 2: A Cidade Afogada.", "cripta"),
+]
+
+# Final verdadeiro: exige 3 das 4 páginas secretas (escondidas atrás das paredes rachadas).
+EPILOGO_VERDADEIRO = [
+    ("Quando o trono se desfaz, uma luz pequena se acende onde o rei tombou. É Lis, que já não é uma criança.", "luz"),
+    ("\"Obrigada por dizerem os nomes\", ela sussurra. \"Papai demorou mil anos para me deixar ir.\"", "luz"),
+    ("No portão, o velho mercador Ossian tira o capuz. \"Meu nome é Maren\", diz, chorando. \"Fui o Chanceler. Eu me lembro!\" E sorri, livre.", "luz"),
+    ("Mas, ao fundo, o Silêncio ri baixinho: \"Foi bom. Agora eu sei o gosto de um nome lembrado.\"", "cripta"),
+    ("No fundo da cripta, uma porta de gelo se abre. A cidade afogada de Lethar espera. E ela também lembra de você.", "cripta"),
+    ("Fim do Capítulo 1 (Final Verdadeiro).   Continua no Capítulo 2: A Cidade Afogada.", "cripta"),
 ]
 
 FASE_TEXTO = {
@@ -34,6 +45,24 @@ FASE_TEXTO = {
     "1-3": "Armaduras vazias guardam o salão... e elas se movem.",
     "1-4": "O trono te espera. O Rei Esquecido ergue a espada.",
 }
+
+# O Silêncio sussurra ao começar cada fase (quarta linha do cartão de fase)
+SILENCIO = {
+    "1-1": "O Silêncio: \"Que bom. Faz séculos que ninguém entra por vontade própria.\"",
+    "1-2": "O Silêncio: \"Você já esqueceu algo hoje? Ainda não? Vai esquecer.\"",
+    "1-3": "O Silêncio: \"Aqueles que você derrubou tinham nomes. Qual era o seu?\"",
+    "1-4": "O Silêncio: \"O rei não é o vilão. Mas só ele pode me impedir. Que pena.\"",
+}
+
+# Mini-chefes falam ao entrar na sala
+CAPITAO_FALAS = [
+    ("Capitão Ossário", "Alto. Eu guardo esta passagem desde... desde quando? Esqueci o que eu estava guardando."),
+    ("Capitão Ossário", "Mas sei que jurei não deixar ninguém passar. Se eu cair, diga à princesa que não larguei meu posto. DEFENDA-SE!"),
+]
+GENERAL_FALAS = [
+    ("General Ferrugem", "Fui eu quem abriu o portão sul ao Silêncio. Achei que era uma negociação. É a única coisa que me deixaram lembrar."),
+    ("General Ferrugem", "Cada armadura deste salão é um soldado que eu traí. Hoje você se junta a eles!"),
+]
 
 # Texto por herói em cada fase (substitui a frase genérica da fase)
 FASE_HEROI = {
@@ -81,6 +110,7 @@ MERCADOR_FALAS = {
     "1-3": [("Ossian", "Você é teimoso, hein? Gosto disso. Os últimos que passaram viraram armaduras."),
             ("Ossian", "Compre algo. Eu me lembro melhor de quem me paga.")],
     "1-4": [("Ossian", "O trono está logo ali. O rei não é o que parece... mas isso você descobre sozinho."),
+            ("Ossian", "Eu escrevia muito, antes. Diários, cartas. Tenho a impressão de que o meu nome começa com M..."),
             ("Ossian", "Leve o que precisar. Se voltar vivo, me conte o final.")],
 }
 
@@ -94,6 +124,14 @@ LORE = {
             ("Ordem da Guarda", "As armaduras do salão não são soldados. São os nomes que o reino perdeu, vestidos de aço.")],
     "1-4": [("Última página do Diário", "Aldric não é um monstro. Ele prendeu a alma de Lis no trono para que o Silêncio não a leve. Cada alma que devora a mantém viva."),
             ("Carta de Lis", "Pai, eu já não sinto medo. Deixe-os ir. Eu espero por você do outro lado.")],
+}
+
+# Páginas secretas: ficam atrás das paredes rachadas, uma por fase
+LORE_SECRETO = {
+    "1-1": ("Página rasgada — A Peste", "Elara não morreu de peste. Algo sussurrava pelas paredes do castelo, e ela foi a primeira a ouvir. A voz já estava aqui antes do rei."),
+    "1-2": ("Página rasgada — O Capitão", "O Capitão Dorian jurou nunca deixar o lado de Lis. Quando o Silêncio chegou, ele se trancou na ala dos ossos e ordenou: ninguém passa."),
+    "1-3": ("Página rasgada — O General", "O General Brandt abriu o portão sul. Chamam de traição. Eu vi suas lágrimas: ele achou que estava salvando a cidade."),
+    "1-4": ("Página rasgada — O Nome", "Escrevo meu nome para não esquecer: Maren, Chanceler do Rei Aldric. Se alguém ler isto, diga-o em voz alta. Só assim eu volto."),
 }
 
 FINAL_HEROI = {
@@ -131,7 +169,8 @@ CREDITOS = [
     ("", ""),
     ("Inimigos", "h"),
     ("Esqueleto  •  Morcego  •  Fantasma  •  Cultista", "n"),
-    ("Armadura Maldita  •  Rei Esquecido", "n"),
+    ("Armadura Maldita  •  Capitão Ossário", "n"),
+    ("General Ferrugem  •  Rei Esquecido", "n"),
     ("", ""),
     ("Agradecimentos", "h"),
     ("Ao professor e à turma do Desafio de Jogos", "n"),

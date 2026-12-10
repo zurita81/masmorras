@@ -133,3 +133,7 @@ Depois de limpar uma sala pode surgir um **Altar de Bênçãos**: escolha 1 de 3
 - Armas com efeito têm visual próprio: fogo (laranja, rastro que sobe), gelo (azul, brilhos), veneno (verde, pinga), sangue (vermelho, gotas), trovão (amarelo, estalos) — projéteis, golpes e impactos.
 - Raridade = poder: comum ≈ 1,0 · rara ≈ 1,2 · épica ≈ 1,4 · lendária ≈ 1,9 (índice de dano/s com bônus de efeitos).
 - Metamorfo: garras agora riscam três cortes cruzados; o lobo deixa rastro de sombra.
+
+## História (Capítulo 1)
+- Intro nova, o **Silêncio** sussurra ao começar cada fase, os mini-chefes (Capitão Ossário e General Ferrugem) têm suas falas e o mercador Ossian esconde um segredo (o nome dele).
+- **Final Verdadeiro**: cada fase tem uma *página secreta* dentro da sala atrás da parede rachada. Com 3 das 4 páginas, o epílogo revela a verdade sobre Lis e o Chanceler e abre o gancho do Capítulo 2.
