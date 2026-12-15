@@ -26,7 +26,7 @@ EPILOGO = [
     ("As almas presas por mil anos finalmente se libertam, e o nome de Valdoria volta a ser lembrado.", "luz"),
     ("Mas o Silêncio não estava preso aqui. Ele só estava esperando. Ouvindo. Aprendendo o gosto dos nomes.", "cripta"),
     ("No fundo da cripta, uma porta de gelo se abre. Do outro lado, uma cidade inteira de gente que ainda se lembra... e não deveria.", "cripta"),
-    ("Fim do Capítulo 1.   Continua no Capítulo 2: A Cidade Afogada.", "cripta"),
+    ("Fim do Capítulo 1.", "cripta"),
 ]
 
 # Final verdadeiro: exige 3 das 4 páginas secretas (escondidas atrás das paredes rachadas).
@@ -36,7 +36,7 @@ EPILOGO_VERDADEIRO = [
     ("No portão, o velho mercador Ossian tira o capuz. \"Meu nome é Maren\", diz, chorando. \"Fui o Chanceler. Eu me lembro!\" E sorri, livre.", "luz"),
     ("Mas, ao fundo, o Silêncio ri baixinho: \"Foi bom. Agora eu sei o gosto de um nome lembrado.\"", "cripta"),
     ("No fundo da cripta, uma porta de gelo se abre. A cidade afogada de Lethar espera. E ela também lembra de você.", "cripta"),
-    ("Fim do Capítulo 1 (Final Verdadeiro).   Continua no Capítulo 2: A Cidade Afogada.", "cripta"),
+    ("Fim do Capítulo 1 (Final Verdadeiro).", "cripta"),
 ]
 
 FASE_TEXTO = {
@@ -144,7 +144,7 @@ FINAL_HEROI = {
 
 CREDITOS = [
     ("CRIPTA DOS ESQUECIDOS", "t"),
-    ("Capítulo 1", "s"),
+    ("Capítulos 1 e 2", "s"),
     ("", ""),
     ("Desafio de Jogos em Python", "h"),
     ("Colégio Estadual André Andreatta", "n"),
@@ -171,10 +171,111 @@ CREDITOS = [
     ("Esqueleto  •  Morcego  •  Fantasma  •  Cultista", "n"),
     ("Armadura Maldita  •  Capitão Ossário", "n"),
     ("General Ferrugem  •  Rei Esquecido", "n"),
+    ("Afogado  •  Medusa Fantasma  •  Cultista Gélido", "n"),
+    ("Sentinela de Gelo  •  Marinheiro Sem Nome", "n"),
+    ("Dama das Marés  •  O Silêncio", "n"),
     ("", ""),
     ("Agradecimentos", "h"),
     ("Ao professor e à turma do Desafio de Jogos", "n"),
     ("À família e aos amigos que testaram o jogo", "n"),
     ("", ""),
     ("Obrigado por jogar!", "t"),
+]
+
+
+# ===================== CAPÍTULO 2: A CIDADE AFOGADA =====================
+INTRO_C2 = [
+    ("CAPÍTULO 2 — A CIDADE AFOGADA", "cripta"),
+    ("Lethar era a cidade dos escribas: ali, nenhum nome jamais foi esquecido. Por isso o Silêncio a afogou primeiro.", "cripta"),
+    ("Mil anos debaixo d'água. Seus habitantes ainda lembram de tudo, cada dia, cada rosto, cada perda. E não conseguem esquecer.", "pacto"),
+    ("No fundo da cidade bate um sino. O Sino dos Nomes. Quem o tocar de novo pode prender o Silêncio para sempre... ou libertá-lo.", "cripta"),
+]
+
+SILENCIO.update({
+    "2-1": "O Silêncio: \"Aqui eu comecei. Foi uma cidade que lembrava demais.\"",
+    "2-2": "O Silêncio: \"Lembrar também dói. Eu só tirei a dor. Não sou um monstro, sou um alívio.\"",
+    "2-3": "O Silêncio: \"A rainha tentou me afogar com memórias. Eu a deixei de guarda. Ela agradeceu.\"",
+    "2-4": "O Silêncio: \"Toque o sino, se tiver coragem. Mas antes, diga: do que você quer se esquecer?\"",
+})
+
+FASE_TEXTO.update({
+    "2-1": "Uma cidade inteira jaz sob a água escura. As luzes azuis ainda ardem.",
+    "2-2": "Os canais congelaram no meio de um grito. Há rostos presos no gelo.",
+    "2-3": "A catedral dos escribas está cheia de livros molhados... e de sussurros.",
+    "2-4": "O Sino dos Nomes está no fundo. O Silêncio sorri com uma boca que não é dele.",
+})
+
+MINICHEFE_FALAS = {
+    "1-2": CAPITAO_FALAS,
+    "1-3": GENERAL_FALAS,
+    "2-2": [
+        ("Marinheiro Sem Nome", "Eu remo os que esquecem, de uma margem à outra. Nunca perguntei os nomes. Era mais fácil."),
+        ("Marinheiro Sem Nome", "Agora o rio congelou e eu não tenho mais para onde levar ninguém. Fique. Faça companhia ao meu barco."),
+    ],
+    "2-3": [
+        ("Dama das Marés", "Eu fui a rainha dos escribas. Tentei afogar o Silêncio com todas as memórias do mundo."),
+        ("Dama das Marés", "Ele riu. Disse que memórias demais também sufocam. Ele estava certo. VOLTE PARA A SUPERFÍCIE!"),
+    ],
+}
+
+FALAS_SILENCIO = {
+    "cavaleiro": [("O Silêncio", "Sir Gael, o guardião. Quantos nomes você já esqueceu para poder dormir à noite?"),
+                  ("", "Sir Gael: Todos eles. E é por isso que vim."),
+                  ("O Silêncio", "Então eu sou o seu único amigo. VENHA!")],
+    "mago": [("O Silêncio", "Mirela. A grande arquimaga. Você apagou a própria dor com feitiços antes de mim."),
+             ("", "Mirela: Eu sei. Foi o erro que me trouxe até aqui."),
+             ("O Silêncio", "Eu só fiz o que você já queria. VENHA!")],
+    "druida": [("O Silêncio", "Thorne, a floresta lhe fala. E diz o quê? Que me perdoe?"),
+               ("", "Thorne: Ela diz que até o inverno mais longo termina."),
+               ("O Silêncio", "Então eu serei o último. VENHA!")],
+    "arqueiro": [("O Silêncio", "Kael, o caçador. A sua aldeia não é a única que desapareceu por minha causa."),
+                 ("", "Kael: Eu sei. Eu os contei. Um por um."),
+                 ("O Silêncio", "E vai contar de novo. VENHA!")],
+    "metamorfo": [("O Silêncio", "Lyra. A fera do rei era só um fragmento meu. Você carrega a minha voz."),
+                  ("", "Lyra: Eu carrego a minha própria. E ela está mais alta que a sua."),
+                  ("O Silêncio", "Veremos. VENHA!")],
+}
+
+MERCADOR_FALAS.update({
+    "2-1": [("Brina", "Psiu! Eu sou Brina, a última vendedora de Lethar. Eu vendo o que o mar devolve."),
+            ("Brina", "Aqui ninguém esquece nada, sabe? É a pior parte. Compre algo, pelo menos eu tenho o que contar.")],
+    "2-2": [("Brina", "O gelo prendeu o canal. Dizem que os rostos presos são os que tentaram fugir."),
+            ("Brina", "Nunca olhe por mais de um minuto. Eles olham de volta.")],
+    "2-3": [("Brina", "A Dama das Marés já foi minha professora. Ela me ensinou a ler. Agora ela só sabe afogar."),
+            ("Brina", "Se for lutar com ela, leve cura. Muita cura.")],
+    "2-4": [("Brina", "O sino está logo ali. Eu nunca tive coragem de tocá-lo. Toque por mim, ok?"),
+            ("Brina", "Leve tudo que precisar. Lethar vai se lembrar do seu nome.")],
+})
+
+LORE.update({
+    "2-1": [("Livro de Registros — Cais", "Lethar nunca teve guerras. Só arquivos. O Silêncio chegou como a primeira neblina, e a primeira palavra que ela apagou foi 'saudade'."),
+            ("Placa do Porto", "Aqui atracavam os barcos que traziam histórias de todo o mundo. Hoje atraca apenas a névoa.")],
+    "2-2": [("Caderno de um Barqueiro", "Peguei uma passageira hoje. Não sabia o próprio nome. Eu a levei até o fim do rio. Ela agradeceu sem saber por quê."),
+            ("Mensagem no Gelo", "Se você lê isto, o Sino ainda toca. Escute. Há uma nota que vem de baixo, e ela chama pelo seu nome.")],
+    "2-3": [("Diário da Rainha Nerea", "Tentei afogar o Silêncio com todas as memórias. Ele aprendeu a gostar. Agora afoga a mim. Quem sabe é o que eu merecia."),
+            ("Livro Molhado", "O Silêncio não é maligno. É uma ferida. Quando a primeira pessoa perdeu alguém, ele nasceu.")],
+    "2-4": [("Carta Final de Nerea", "O Sino dos Nomes não é uma arma. É um chamado. Se bater, o Silêncio ouve todos os nomes de uma vez, e finalmente lembra do dele."),
+            ("Última Palavra do Mar", "Quem tocar o sino precisa dizer o próprio nome em voz alta. Só quem se lembra de si consegue lembrar de outros.")],
+})
+
+LORE_SECRETO.update({
+    "2-1": ("Página rasgada — A Primeira Perda", "O Silêncio nasceu de uma criança. Ela perdeu a mãe e pediu que a dor sumisse. O mundo ouviu e, desde então, não parou de apagar."),
+    "2-2": ("Página rasgada — O Rio", "O Marinheiro foi o primeiro a se voluntariar. Disse: alguém precisa carregar quem esquece. Ele esqueceu o próprio nome na primeira viagem."),
+    "2-3": ("Página rasgada — A Rainha", "Nerea sabia desde o início. Deixou o castelo aberto para que o Silêncio a levasse primeiro. Era a única forma de proteger a filha."),
+    "2-4": ("Página rasgada — O Nome do Silêncio", "O nome da criança era Aria. Se alguém disser em voz alta, o Silêncio vai lembrar que um dia foi uma menina assustada."),
+})
+
+# Chapter 2 finais
+EPILOGO_FINAL = [
+    ("O Silêncio se despedaça como vidro negro. O Sino dos Nomes soa uma última vez, e o som atravessa o mar.", "luz"),
+    ("Em Lethar, os afogados enfim descansam. Em Valdoria, pessoas acordam sem saber por quê... com os olhos molhados.", "luz"),
+    ("O Silêncio foi contido, mas o seu eco permanece. Em algum lugar, outro reino começa a esquecer.", "cripta"),
+    ("Fim do Capítulo 2.   O jogo continua... em breve.", "cripta"),
+]
+EPILOGO_FINAL_VERDADEIRO = [
+    ("O Silêncio hesita. Você diz o nome da menina que ele foi: \"Aria.\" Algo dentro dele estremece.", "luz"),
+    ("A sombra desaba. Em seu lugar, uma criança encolhida chora, enfim lembrando da mãe. O Sino toca por ela.", "luz"),
+    ("Lethar emerge do mar. Os afogados sorriem. Pela primeira vez em mil anos, ninguém precisa esquecer para viver.", "luz"),
+    ("E ao longe, bem ao longe, uma nova névoa se forma. Mas desta vez alguém sabe o seu nome.", "cripta"),
+    ("Fim do Capítulo 2 (Final Verdadeiro).   Obrigado por jogar!", "cripta"),
 ]

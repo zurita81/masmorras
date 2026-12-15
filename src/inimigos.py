@@ -21,35 +21,78 @@ DEFS = {
                      alcance=28, prep=48, golpe=14, recarga=75, dano=2, tam=32, pesado=True),
     "capitao": dict(nome="Capitão Ossário", hp=26, vel=0.62, larg=14, alt=9, hl=16, ha=26, pontos=250,
                     alcance=28, prep=48, golpe=14, recarga=75, dano=2, tam=32, pesado=True),
+    # ---- Capítulo 2: Cidade Afogada ----
+    "afogado": dict(nome="Afogado", hp=6, vel=0.7, larg=10, alt=7, hl=12, ha=20, pontos=18,
+                    alcance=22, prep=26, golpe=10, recarga=50, dano=1, tam=32),
+    "medusa": dict(nome="Medusa Fantasma", hp=4, vel=0.55, larg=10, alt=7, hl=12, ha=18, pontos=26,
+                   contato=1, atravessa=True, tam=32, rajada=3, prep=44, recarga=150),
+    "gelado": dict(nome="Cultista Gélido", hp=4, vel=0.7, larg=10, alt=7, hl=12, ha=22, pontos=30,
+                   prep=34, recarga=105, dano=1, tam=32, rajada=2),
+    "sentinela": dict(nome="Sentinela de Gelo", hp=14, vel=0.5, larg=14, alt=9, hl=16, ha=26, pontos=48,
+                      alcance=28, prep=44, golpe=14, recarga=70, dano=2, tam=32, pesado=True),
+    "marinheiro": dict(nome="Marinheiro Sem Nome", hp=34, vel=0.66, larg=14, alt=9, hl=16, ha=26, pontos=320,
+                       alcance=28, prep=44, golpe=14, recarga=70, dano=2, tam=32, pesado=True),
+    "dama": dict(nome="Dama das Marés", hp=40, vel=0.7, larg=14, alt=9, hl=16, ha=26, pontos=380,
+                 alcance=28, prep=44, golpe=14, recarga=70, dano=2, tam=32, pesado=True),
     "mimico": dict(nome="Baú Mímico", hp=7, vel=0.95, larg=12, alt=8, hl=16, ha=14, pontos=45,
                    alcance=22, prep=20, golpe=14, recarga=40, dano=1, tam=32),
     "rei": dict(nome="Rei Esquecido", hp=60, vel=0.55, larg=22, alt=12, hl=26, ha=44, pontos=300,
                 tam=64, pesado=True),
 }
 LETRAS = {"s": "esqueleto", "b": "morcego", "g": "fantasma", "c": "cultista",
-          "a": "armadura", "R": "rei", "K": "capitao"}
+          "a": "armadura", "R": "rei", "K": "capitao",
+          "w": "afogado", "m": "medusa", "y": "gelado", "e": "sentinela", "k": "marinheiro", "q": "dama"}
+MINICHEFES = ("capitao", "marinheiro", "dama")
 SANGUE_COR = {"esqueleto": (220, 210, 190), "morcego": (150, 60, 90), "fantasma": (170, 200, 255),
               "cultista": (170, 60, 200), "armadura": (190, 190, 210), "rei": (255, 200, 90),
-              "mimico": (200, 130, 60), "capitao": (230, 90, 90)}
+              "mimico": (200, 130, 60), "capitao": (230, 90, 90),
+              "afogado": (110, 200, 190), "medusa": (230, 130, 220), "gelado": (150, 220, 255),
+              "sentinela": (180, 225, 250), "marinheiro": (90, 200, 200), "dama": (160, 230, 255), "silencio": (150, 90, 230)}
 
 _folhas = {}
 
 
+# variantes: (sprite base, paleta escuro/médio/claro). Reaproveitam o desenho e mudam só as cores.
+VARIANTES = {
+    "capitao": ("armadura", ((90, 20, 30), (200, 70, 70), (255, 190, 170))),
+    "afogado": ("esqueleto", ((20, 60, 70), (70, 160, 150), (200, 250, 230))),
+    "medusa": ("fantasma", ((90, 30, 110), (210, 110, 220), (255, 230, 255))),
+    "gelado": ("cultista", ((20, 50, 120), (90, 170, 240), (225, 248, 255))),
+    "sentinela": ("armadura", ((30, 70, 130), (130, 200, 240), (240, 252, 255))),
+    "marinheiro": ("armadura", ((15, 55, 65), (60, 170, 170), (210, 255, 240))),
+    "dama": ("armadura", ((40, 60, 130), (150, 190, 250), (255, 255, 255))),
+    "silencio": ("rei", ((12, 6, 24), (90, 50, 170), (190, 240, 255))),
+}
+
+
+def _recolorir(img, pal):
+    esc, med, cla = pal
+    s = img.copy()
+    w, h = s.get_size()
+    for x in range(w):
+        for y in range(h):
+            r, g, b, a = s.get_at((x, y))
+            if a == 0:
+                continue
+            lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255
+            if lum < 0.45:
+                k = lum / 0.45
+                c = [esc[n] + (med[n] - esc[n]) * k for n in range(3)]
+            else:
+                k = min(1.0, (lum - 0.45) / 0.45)
+                c = [med[n] + (cla[n] - med[n]) * k for n in range(3)]
+            s.set_at((x, y), (int(c[0]), int(c[1]), int(c[2]), a))
+    return s
+
+
 def _quadros(slug):
     slug = "esqueleto" if slug == "mimico" else slug   # o Mímico é desenhado por código
-    if slug == "capitao":   # mini-chefe: a armadura tingida de vermelho
+    if slug in VARIANTES:
         if slug not in _folhas:
-            base = _quadros("armadura")
-            novo = []
-            for lista in base:
-                nl = []
-                for q in lista:
-                    q2 = q.copy()
-                    if q2.get_flags() & pygame.SRCALPHA and lista is not base[2] and lista is not base[3]:
-                        q2.fill((255, 120, 110, 255), special_flags=pygame.BLEND_RGBA_MULT)
-                    nl.append(q2)
-                novo.append(nl)
-            _folhas[slug] = tuple(novo)
+            base, pal = VARIANTES[slug]
+            dir_, esq, br, bresq = _quadros(base)
+            novo_d = [_recolorir(q, pal) for q in dir_]
+            _folhas[slug] = (novo_d, [pygame.transform.flip(q, True, False) for q in novo_d], br, bresq)
         return _folhas[slug]
     if slug not in _folhas:
         folha = pygame.image.load(recursos.caminho("sprites", f"{slug}_inim.png")).convert_alpha()
@@ -281,13 +324,64 @@ class Inimigo(Corpo):
                 self.estado, self.t = "golpe", 12
                 ox, oy = self.x + (6 if self.direita else -6), self.y - 16
                 ang = math.atan2(j.rect.centery - oy, j.rect.centerx - ox)
-                m.proj.append(Proj(ox, oy, math.cos(ang) * 1.6, math.sin(ang) * 1.6, 1, False, "orbe",
-                                   raio=3, vida=170))
+                n = d.get("rajada", 1)
+                for k in range(n):
+                    a2 = ang + (k - (n - 1) / 2) * 0.32
+                    m.proj.append(Proj(ox, oy, math.cos(a2) * 1.6, math.sin(a2) * 1.6, 1, False, "orbe",
+                                       raio=3, vida=170))
                 m.audio.tocar("magia")
         elif self.estado == "golpe":
             self.t -= 1
             if self.t <= 0:
                 self.estado, self.recarga = "normal", int(d["recarga"] / Inimigo.DIF[2])
+
+    ia_gelado = ia_cultista
+
+    def ia_afogado(self, m, j, dx, dy, dist):
+        # enfurece quando está quase morto: corre e bate mais rápido
+        if self.hp <= self.hp_max * 0.4:
+            if not getattr(self, "furioso", False):
+                self.furioso = True
+                self.vel *= 1.6
+                m.efeitos.anel(self.x, self.y - 8, 3, 18, (120, 240, 220), 14, 1)
+            self.recarga = min(self.recarga, 25)
+        self._corpo_a_corpo(m, j, dx, dy, dist)
+
+    def ia_medusa(self, m, j, dx, dy, dist):
+        d = self.d
+        v = self.vel
+        if dist > 110:
+            self.mover(dx / dist * v, dy / dist * v, m.nivel, True)
+        elif dist < 60:
+            self.mover(-dx / dist * v, -dy / dist * v, m.nivel, True)
+        else:
+            s = 1 if (self.tempo // 120) % 2 else -1
+            self.mover(-dy / dist * v * 0.7 * s, dx / dist * v * 0.7 * s, m.nivel, True)
+        reg = m.nivel.regioes[self.regiao] if self.regiao is not None else None
+        if reg:
+            tx, ty = int(self.x) // 16, int((self.y - 2)) // 16
+            if (tx, ty) not in reg["tiles"]:
+                alvo = min(reg["tiles"], key=lambda t: (t[0] * 16 + 8 - self.x) ** 2 + (t[1] * 16 + 8 - self.y) ** 2)
+                ax, ay = alvo[0] * 16 + 8 - self.x, alvo[1] * 16 + 8 - self.y
+                n = math.hypot(ax, ay) or 1
+                self.mover(ax / n * 0.8, ay / n * 0.8, m.nivel, True)
+        if self.recarga <= 0 and self.estado == "normal" and dist < 160:
+            self.estado, self.t = "prep", d["prep"]
+        elif self.estado == "prep":
+            self.t -= 1
+            if self.t <= 0:
+                ang = math.atan2(dy, dx)
+                for k in range(d["rajada"]):
+                    a2 = ang + (k - (d["rajada"] - 1) / 2) * 0.5
+                    m.proj.append(Proj(self.x, self.y - 10, math.cos(a2) * 1.3, math.sin(a2) * 1.3, 1, False, "orbe",
+                                       raio=3, vida=160))
+                m.audio.tocar("magia")
+                self.estado, self.recarga = "normal", int(d["recarga"] / Inimigo.DIF[2])
+        self._contato(m, j, 1)
+
+    ia_sentinela = _corpo_a_corpo
+    ia_marinheiro = _corpo_a_corpo
+    ia_dama = _corpo_a_corpo
 
     # ---------- desenho ----------
     def _indice(self):
@@ -312,17 +406,17 @@ class Inimigo(Corpo):
             k = 1 - self.t / 50
             img = img.copy()
             img.set_alpha(int(255 * k))
-        elif self.tipo == "fantasma":
+        elif self.tipo in ("fantasma", "medusa"):
             img = img.copy()
             img.set_alpha(150 + int(60 * math.sin(self.tempo / 15)))
         bob = 0
         if self.tipo == "morcego":
             bob = -int(3 + 2 * math.sin(self.tempo / 6))
-        if self.tipo == "fantasma":
+        if self.tipo in ("fantasma", "medusa"):
             bob = -int(2 + 2 * math.sin(self.tempo / 20))
         sx = int(self.x - t / 2 - cx)
         sy = int(self.y - t + (4 if t == 32 else 6) - cy) + bob
-        if self.estado == "prep" and self.tipo != "cultista":
+        if self.estado == "prep" and self.tipo not in ("cultista", "gelado", "medusa"):
             sx += random.choice((-1, 0, 1)) if self.t % 3 == 0 else 0
         if self.preso:
             pygame.draw.circle(tela, (90, 190, 80), (int(self.x - cx), int(self.y - cy)), 8, 1)
@@ -476,12 +570,12 @@ class MiniChefe(Rei):
     """Mini-chefe de meio de fase: usa os ataques do Rei (pancada, orbes, invocar, investida) com menos vida."""
     NOME = "Capitão Ossário"
 
-    def __init__(self, x, y, regiao=None):
-        Inimigo.__init__(self, "capitao", x, y, regiao)
+    def __init__(self, x, y, regiao=None, tipo="capitao"):
+        Inimigo.__init__(self, tipo, x, y, regiao)
         self.fase, self.ataque, self.conjurando = 1, None, False
         self.espera, self.carga, self.rodada = 70, (0, 0), 0
         self.d_pancada = 2
-        self.nome = self.NOME
+        self.nome = DEFS[tipo]["nome"]
 
     def _escolher(self, m, dist):
         escolhas = ["pancada", "pancada", "investida"] + (["orbes", "orbes"] if self.fase >= 2 else [])
@@ -587,6 +681,6 @@ def criar(letra, x, y, regiao):
     tipo = LETRAS[letra]
     if tipo == "rei":
         return Rei(x, y, regiao)
-    if tipo == "capitao":
-        return MiniChefe(x, y, regiao)
+    if tipo in MINICHEFES:
+        return MiniChefe(x, y, regiao, tipo)
     return Inimigo(tipo, x, y, regiao)

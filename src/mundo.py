@@ -90,13 +90,15 @@ class Mundo:
         self.fase, self.sessao, self.audio = fase, sessao, audio
         # dificuldade crescente: (vida, velocidade, ritmo de ataque), inimigos extras e ondas
         self.dif = {"1-1": (1.0, 1.0, 1.1, 1, 2), "1-2": (1.4, 1.1, 1.25, 3, 3),
-                    "1-3": (1.8, 1.15, 1.4, 4, 3), "1-4": (2.2, 1.2, 1.5, 4, 3)}.get(fase, (1, 1, 1, 0, 1))
+                    "1-3": (1.8, 1.15, 1.4, 4, 3), "1-4": (2.2, 1.2, 1.5, 4, 3),
+                    "2-1": (2.5, 1.2, 1.5, 4, 3), "2-2": (2.8, 1.22, 1.6, 5, 3),
+                    "2-3": (3.1, 1.25, 1.7, 5, 4), "2-4": (3.4, 1.28, 1.8, 5, 4)}.get(fase, (1, 1, 1, 0, 1))
         ng = getattr(sessao, "ng", 0)
         if ng:   # Novo Jogo+: tudo mais forte
             d = self.dif
             self.dif = (d[0] * (1 + 0.6 * ng), d[1] + 0.06 * ng, d[2] + 0.12 * ng, d[3] + ng, min(4, d[4] + (1 if ng else 0)))
         ini.Inimigo.DIF = self.dif[:3]
-        self.nivel = Nivel(recursos.caminho("niveis", f"{fase}.txt"))
+        self.nivel = Nivel(recursos.caminho("niveis", f"{fase}.txt"), fase[0])
         x, y = self.nivel.inicio
         self.jogador = Jogador(x, y, sessao.personagem, sessao.skin, sessao.vel_mult)
         j = self.jogador
@@ -119,6 +121,8 @@ class Mundo:
         self.regiao_ativa = None
         self.chefe = None
         self.minichefe = None
+        cold = fase.startswith("2")
+        self._amb, self._amb_c = ((2, 8, 22), (4, 12, 30)) if cold else ((6, 3, 12), (8, 5, 16))
         self.dica_segredo = False
         self.titulo_t = 150
         self.parada = 0
@@ -237,7 +241,7 @@ class Mundo:
             if e.tipo == "rei" or random.random() < 0.6:
                 a = random.random() * math.tau
                 self.itens.append(Item("moeda", c.centerx, c.centery, math.cos(a) * 1.8, math.sin(a) * 1.8))
-        if e.tipo == "capitao":
+        if e.tipo in ini.MINICHEFES:
             self.soltar_arma(c.centerx, c.centery)
             self.soltar_arma(c.centerx + 14, c.centery + 4)
             for _ in range(2):
@@ -336,18 +340,21 @@ class Mundo:
         reg["estado"] = "ativa"
         if any(s[0] == "R" for s in reg["spawns"]) and not self.chefe_falou:
             self.chefe_falou = True
-            rei, resp = historia.FALA_REI[self.sessao.personagem if self.sessao.personagem in historia.FALA_REI else "metamorfo"]
-            self.abrir_dialogo = ([("Rei Esquecido", rei), ("", resp), ("Rei Esquecido", historia.FALA_REI_FIM)], None)
-        if any(s[0] == "K" for s in reg["spawns"]) and not self.minichefe_falou:
+            if self.fase.startswith("2"):
+                self.abrir_dialogo = (historia.FALAS_SILENCIO.get(self.sessao.personagem, historia.FALAS_SILENCIO["metamorfo"]), None)
+            else:
+                rei, resp = historia.FALA_REI[self.sessao.personagem if self.sessao.personagem in historia.FALA_REI else "metamorfo"]
+                self.abrir_dialogo = ([("Rei Esquecido", rei), ("", resp), ("Rei Esquecido", historia.FALA_REI_FIM)], None)
+        if any(s[0] in "Kkq" for s in reg["spawns"]) and not self.minichefe_falou:
             self.minichefe_falou = True
-            falas = historia.GENERAL_FALAS if self.fase == "1-3" else historia.CAPITAO_FALAS
+            falas = historia.MINICHEFE_FALAS.get(self.fase, historia.CAPITAO_FALAS)
             self.abrir_dialogo = (falas, None)
         self.regiao_ativa = idx
         self.nivel.fechar(reg["portas"])
         self.audio.tocar("sala_fecha")
         self.tremor = max(self.tremor, 4)
         sp = list(reg["spawns"])
-        if len(sp) >= 3 and all(s[0] not in "RK" for s in sp):
+        if len(sp) >= 3 and all(s[0] not in "RKkq" for s in sp):
             # reforços: mais inimigos por sala nas fases avançadas
             tipos = [s[0] for s in sp]
             livres = [t for t in reg["tiles"] if t not in self.nivel.pilares and
@@ -364,10 +371,15 @@ class Mundo:
         for letra, tx, ty in reg["spawns"]:
             e = ini.criar(letra, tx * TAM + 8, ty * TAM + 12, idx)
             if e.tipo == "rei":
+                if self.fase.startswith("2"):   # Capítulo 2: o chefe é o próprio Silêncio
+                    e.quadros = ini._quadros("silencio")
+                    e.hp = e.hp_max = int(e.hp_max * 1.45)
+                    e.d_pancada = 4
+                    e.nome = "O Silêncio"
                 self.chefe = e
                 self.audio.tocar("chefe")
-            elif e.tipo == "capitao":
-                e.nome = "General Ferrugem" if self.fase == "1-3" else "Capitão Ossário"
+            elif e.tipo in ini.MINICHEFES:
+                e.nome = {"1-3": "General Ferrugem", "1-2": "Capitão Ossário"}.get(self.fase, e.d["nome"])
                 self.minichefe = e
                 self.audio.tocar("chefe")
                 self.aviso_txt, self.aviso_t = "Mini-chefe: " + e.nome + "!", 140
@@ -747,8 +759,8 @@ class Mundo:
             s = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
             for i in range(14):
                 a = int(150 * (1 - i / 14) ** 2)
-                pygame.draw.rect(s, (6, 3, 12, a), (i * 5, i * 3, LARGURA - i * 10, ALTURA - i * 6), 6)
-            s.fill((8, 5, 16, 70), special_flags=pygame.BLEND_RGBA_MAX)
+                pygame.draw.rect(s, self._amb + (a,), (i * 5, i * 3, LARGURA - i * 10, ALTURA - i * 6), 6)
+            s.fill(self._amb_c + (70,), special_flags=pygame.BLEND_RGBA_MAX)
             self._vin = s
         return self._vin
 
@@ -768,7 +780,7 @@ class Mundo:
     def _iluminar_total(self, tela, cx, cy):
         """Escuridão com buracos de luz, calculada na METADE da resolução (4x mais rápido)."""
         escuro = pygame.Surface((LARGURA // 2, ALTURA // 2), pygame.SRCALPHA)
-        escuro.fill((8, 5, 16, 120))
+        escuro.fill(self._amb_c + (120,))
         j = self.jogador
         L = self._luz
         px, py = (j.rect.centerx - cx) // 2, (j.rect.bottom - 12 - cy) // 2

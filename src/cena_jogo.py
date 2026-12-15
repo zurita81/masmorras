@@ -131,9 +131,18 @@ class CenaJogo(Cena):
             from cenas_extra import Historia
             slug = self.sessao.personagem
             antiga = self.sessao
-            from classes import sessao_ng
-            novo = lambda: CenaJogo(sessao_ng(slug, antiga))
-            app.ir_para(Historia([(H.FINAL_HEROI.get(self.sessao.personagem, H.FINAL_HEROI["metamorfo"]), "luz")] + (H.EPILOGO_VERDADEIRO if self.sessao.paginas >= 3 else H.EPILOGO), lambda: FimDeJogo(self.sessao, True, novo)))
+            s = self.sessao
+            heroi = [(H.FINAL_HEROI.get(slug, H.FINAL_HEROI["metamorfo"]), "luz")]
+            if s.fase == "1-4":   # fim do Capítulo 1: segue direto para o Capítulo 2
+                s.fase = "2-1"
+                s.vida = s.vida_max
+                slides = heroi + (H.EPILOGO_VERDADEIRO if s.paginas >= 3 else H.EPILOGO) + H.INTRO_C2
+                app.ir_para(Historia(slides, lambda: CenaJogo(s)))
+            else:
+                from classes import sessao_ng
+                novo = lambda: CenaJogo(sessao_ng(slug, antiga))
+                fim = H.EPILOGO_FINAL_VERDADEIRO if s.paginas >= 6 else H.EPILOGO_FINAL
+                app.ir_para(Historia(fim, lambda: FimDeJogo(s, True, novo)))
 
     def _iniciar_dialogo(self, falas, depois):
         self.dialogo, self.dia_i, self.dia_t, self.dia_depois = list(falas), 0, 0, depois
@@ -340,7 +349,7 @@ class CenaJogo(Cena):
             ui.barra(tela, (LARGURA // 2 - 90, ALTURA - 18, 180, 8), max(0, mc.hp / mc.hp_max), (210, 60, 80))
         ch = m.chefe
         if ch and ch.vivo and ch.estado != "surgindo":
-            ui.texto(tela, t("chefe"), (LARGURA // 2, ALTURA - 32), (240, 210, 140), 16, centro=True)
+            ui.texto(tela, getattr(ch, "nome", None) or t("chefe"), (LARGURA // 2, ALTURA - 32), (240, 210, 140), 16, centro=True)
             ui.barra(tela, (LARGURA // 2 - 110, ALTURA - 18, 220, 8), ch.hp / ch.hp_max, (190, 30, 50))
         if m.aviso_t > 0:
             ui.texto(tela, m.aviso_txt, (LARGURA // 2, 70), (255, 235, 170), 24, centro=True)

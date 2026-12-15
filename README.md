@@ -137,3 +137,11 @@ Depois de limpar uma sala pode surgir um **Altar de Bênçãos**: escolha 1 de 3
 ## História (Capítulo 1)
 - Intro nova, o **Silêncio** sussurra ao começar cada fase, os mini-chefes (Capitão Ossário e General Ferrugem) têm suas falas e o mercador Ossian esconde um segredo (o nome dele).
 - **Final Verdadeiro**: cada fase tem uma *página secreta* dentro da sala atrás da parede rachada. Com 3 das 4 páginas, o epílogo revela a verdade sobre Lis e o Chanceler e abre o gancho do Capítulo 2.
+
+## Capítulo 2 — A Cidade Afogada (fases 2-1 a 2-4)
+Depois do Rei Esquecido o jogo segue direto para Lethar, mantendo bênçãos e arma.
+- **Fases:** Cais Afogado, Canais Congelados, Catedral Submersa e Coração do Abismo (paleta azul gelada, tochas de chama azul, escuridão azulada).
+- **Inimigos novos:** Afogado (enfurece com pouca vida), Medusa Fantasma (atravessa paredes e atira em leque), Cultista Gélido (rajada dupla), Sentinela de Gelo (pesada).
+- **Mini-chefes:** Marinheiro Sem Nome (2-2) e Dama das Marés (2-3). **Chefe:** O Silêncio (2-4), com diálogo próprio para cada herói.
+- **História:** novo mercador (Brina), pergaminhos, páginas secretas e dois finais (com 6 das 8 páginas secretas vem o final verdadeiro, em que você diz o nome do Silêncio).
+- Para recriar os mapas: `python tools/gerar_mapas.py`.

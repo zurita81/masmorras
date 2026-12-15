@@ -22,8 +22,28 @@ TOPO = (28, 22, 31)
 TOPO_BORDA = (56, 46, 58)
 
 
+TEMAS = {   # capítulo -> paleta (capítulo 2: cidade afogada e gelada)
+    "1": None,
+    "2": dict(CHAO_A=(34, 52, 68), CHAO_B=(30, 46, 62), JUNTA=(20, 32, 46), MUSGO=(80, 170, 170),
+              FRENTE=(66, 100, 124), FRENTE_LUZ=(120, 176, 200), FRENTE_SOMBRA=(40, 66, 86),
+              MASSA=(30, 50, 70), TOPO=(14, 22, 36), TOPO_BORDA=(44, 74, 96)),
+}
+_PADRAO = {k: v for k, v in globals().items() if k in ("CHAO_A", "CHAO_B", "JUNTA", "MUSGO", "FRENTE", "FRENTE_LUZ",
+                                                        "FRENTE_SOMBRA", "MASSA", "TOPO", "TOPO_BORDA")}
+
+
+def _aplicar_tema(cap):
+    """Troca a paleta global (só existe uma fase ativa por vez)."""
+    g = globals()
+    g.update(_PADRAO)
+    if TEMAS.get(cap):
+        g.update(TEMAS[cap])
+
+
 class Nivel:
-    def __init__(self, caminho):
+    def __init__(self, caminho, capitulo="1"):
+        self.capitulo = capitulo
+        _aplicar_tema(capitulo)
         with open(caminho, encoding="utf-8") as f:
             linhas = [l.rstrip("\r\n") for l in f if l.strip() and not l.startswith(";")]
         self.cols = len(linhas[0])
@@ -64,7 +84,7 @@ class Nivel:
                     self.portal.append((x, y))
                 elif c == "P":
                     self.inicio = (x * TAM + TAM // 2, y * TAM + TAM // 2 + 6)
-                elif c in "sbgcaRK":
+                elif c in "sbgcaRKwmyekq":
                     self.spawns.append((c, x, y))
                 elif c == "M":
                     self.mercador = (x, y)
@@ -384,6 +404,7 @@ class Nivel:
                 pygame.draw.rect(tela, (60, 44, 40), (px + 6, py + 7, 4, 7))     # suporte
                 pygame.draw.rect(tela, (30, 22, 24), (px + 5, py + 6, 6, 2))
                 h = (5, 6, 5, 4)[f]
-                pygame.draw.polygon(tela, (230, 90, 30), [(px + 5, py + 6), (px + 8, py + 6 - h - 2), (px + 11, py + 6)])
-                pygame.draw.polygon(tela, (255, 190, 70), [(px + 6, py + 6), (px + 8, py + 6 - h), (px + 10, py + 6)])
-                pygame.draw.rect(tela, (255, 245, 180), (px + 7, py + 4, 2, 2))
+                fria = self.capitulo == "2"   # chama azul na cidade gelada
+                pygame.draw.polygon(tela, (40, 120, 230) if fria else (230, 90, 30), [(px + 5, py + 6), (px + 8, py + 6 - h - 2), (px + 11, py + 6)])
+                pygame.draw.polygon(tela, (130, 220, 255) if fria else (255, 190, 70), [(px + 6, py + 6), (px + 8, py + 6 - h), (px + 10, py + 6)])
+                pygame.draw.rect(tela, (225, 250, 255) if fria else (255, 245, 180), (px + 7, py + 4, 2, 2))

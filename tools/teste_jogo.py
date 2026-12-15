@@ -119,7 +119,7 @@ def robo(app, q):
             objetivos = {(int(alvo.x) // 16, int(alvo.y) // 16)}
             if math.hypot(alvo.x - j.rect.centerx, alvo.y - j.rect.bottom) < 24:
                 objetivos = None
-        elif m.nivel.portal and m.portal_aberto() and m.fase != "1-4":
+        elif m.nivel.portal and m.portal_aberto() and m.fase not in ("1-4", "2-4"):
             objetivos = set(n.portal)
         else:
             pend = [r for r in n.regioes if r["spawns"] and r["estado"] == "dormindo"]
@@ -150,7 +150,7 @@ async def main():
 
     def hook(app, q):
         app_tela[0] = app.cena and getattr(app, "_ultima", None)
-    await app_mod.principal(60 * 60 * 15, robo)
+    await app_mod.principal(60 * 60 * 45, robo)
 
 orig_apresentar = app_mod._apresentar
 

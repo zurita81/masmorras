@@ -75,6 +75,57 @@ FASES = {
             sala(21, 28, 17, 9, baus=[(3, 4, "C"), (6, 4, "N"), (9, 4, "C"), (12, 4, "N"), (14, 4, "C")]),   # tesouro
         ],
         ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)], segredo=[1, 2]),
+    # ======================= CAPÍTULO 2: A CIDADE AFOGADA =======================
+    "2-1": dict(
+        titulo="Cais Afogado", largura=112, altura=44, seed=51,
+        salas=[
+            sala(3, 14, 12, 10, inicio=True),
+            sala(22, 12, 18, 14, {"w": 3, "b": 2}, pilares=[(5, 4), (12, 4), (5, 9), (12, 9)]),
+            sala(48, 10, 17, 16, {"w": 3, "m": 1}, pilares=[(4, 5), (12, 5), (4, 10), (12, 10)]),
+            sala(73, 12, 16, 13, {"y": 2, "w": 2}, itens="h", pilares=[(7, 5)]),
+            sala(96, 10, 14, 16, {"m": 2, "y": 1, "w": 2}, pilares=[(4, 5), (9, 10)], portal=True),
+            sala(22, 32, 15, 9, itens="h", mercador=(6, 4), pilares=[(2, 2), (11, 2)]),   # mercadora Brina
+            sala(50, 32, 16, 9, baus=[(3, 4, "C"), (6, 4, "N"), (9, 4, "C"), (12, 4, "C")]),   # tesouro
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (1, 5), (2, 6)], segredo=[1, 3, 2]),
+    "2-2": dict(
+        titulo="Canais Congelados", largura=120, altura=46, seed=52,
+        salas=[
+            sala(3, 16, 12, 10, inicio=True),
+            sala(22, 13, 17, 15, {"w": 2, "y": 2, "e": 1}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
+            sala(46, 5, 18, 15, {"m": 2, "w": 2, "y": 1}, itens="h", pilares=[(4, 4), (13, 4), (4, 10), (13, 10)]),
+            sala(72, 12, 20, 16, {"k": 1, "w": 2, "y": 1},   # mini-chefe: Marinheiro Sem Nome
+                 pilares=[(5, 4), (14, 4), (5, 11), (14, 11), (9, 7)]),
+            sala(99, 15, 17, 14, {"e": 2, "y": 2, "m": 1}, pilares=[(5, 5), (11, 8)], portal=True),
+            sala(22, 33, 15, 9, itens="h", mercador=(6, 4), pilares=[(2, 2), (11, 2)]),
+            sala(72, 34, 19, 9, baus=[(3, 4, "N"), (6, 4, "C"), (9, 4, "C"), (12, 4, "N"), (15, 4, "C")]),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (1, 5), (3, 6)], segredo=[1, 2, 4]),
+    "2-3": dict(
+        titulo="Catedral Submersa", largura=128, altura=44, seed=53,
+        salas=[
+            sala(3, 12, 11, 10, inicio=True),
+            sala(21, 9, 17, 16, {"e": 1, "y": 2, "w": 2}, pilares=[(4, 4), (12, 4), (4, 11), (12, 11)]),
+            sala(45, 6, 18, 15, {"m": 3, "y": 2}, itens="h", pilares=[(4, 4), (13, 4), (4, 10), (13, 10)]),
+            sala(70, 10, 20, 16, {"q": 1, "e": 1, "m": 1, "y": 1},   # mini-chefe: Dama das Marés
+                 pilares=[(5, 4), (14, 4), (5, 11), (14, 11), (9, 7)]),
+            sala(97, 12, 26, 18, {"e": 2, "w": 3, "m": 2, "y": 2}, pilares=[(6, 5), (18, 5), (6, 12), (18, 12), (12, 8)],
+                 portal=True),
+            sala(21, 29, 16, 9, itens="h", mercador=(7, 4), pilares=[(2, 2), (12, 2)]),
+            sala(70, 32, 19, 9, baus=[(3, 4, "C"), (6, 4, "N"), (9, 4, "C"), (12, 4, "N"), (15, 4, "C")]),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3), (3, 4), (1, 5), (3, 6)], segredo=[1, 2, 4]),
+    "2-4": dict(
+        titulo="Coração do Abismo", largura=108, altura=40, seed=54,
+        salas=[
+            sala(3, 12, 11, 10, inicio=True),
+            sala(21, 9, 17, 15, {"e": 2, "y": 2, "m": 1, "w": 2}, pilares=[(5, 5), (11, 5), (5, 9), (11, 9)]),
+            sala(45, 11, 12, 11, itens="hh", mercador=(6, 3)),
+            sala(64, 3, 39, 26, pilares=[(7, 6), (7, 19), (31, 6), (31, 19), (19, 5), (19, 20), (13, 12), (25, 12)],
+                 chefe=(27, 13), portal=True),
+            sala(21, 28, 17, 9, baus=[(3, 4, "C"), (6, 4, "N"), (9, 4, "C"), (12, 4, "N"), (14, 4, "C")]),
+        ],
+        ligacoes=[(0, 1), (1, 2), (2, 3), (1, 4)], segredo=[1, 2]),
 }
 
 
@@ -219,7 +270,7 @@ def gerar(nome, cfg):
     cab = (f"; Fase {nome} - {cfg['titulo']}\n"
            ";   # parede  t tocha  o pilar  . chão  P início  D porta  X portal  h coração  M mercador\n"
            ";   C baú  N baú mímico  W parede rachada (sala secreta)\n"
-           ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe  K mini-chefe\n")
+           ";   s esqueleto  b morcego  g fantasma  c cultista  a armadura  R chefe  K mini-chefe  w afogado  m medusa  y gelado  e sentinela  k/q mini-chefes cap.2\n")
     texto = cab + "\n".join("".join(l) for l in g) + "\n"
     os.makedirs(SAIDA, exist_ok=True)
     with open(os.path.join(SAIDA, f"{nome}.txt"), "w", encoding="utf-8") as f:
@@ -227,7 +278,7 @@ def gerar(nome, cfg):
     cont = {}
     for linha in g:
         for c in linha:
-            if c in "sbgcaRK":
+            if c in "sbgcaRKwmyekq":
                 cont[c] = cont.get(c, 0) + 1
     return cont
 

@@ -22,9 +22,11 @@ CLASSES = {
                  estrelas=(3, 5, 5), ataque_nome="Mordida"),
 }
 ORDEM = ("cavaleiro", "mago", "druida", "arqueiro", "metamorfo")
-FASES = ("1-1", "1-2", "1-3", "1-4")
+FASES = ("1-1", "1-2", "1-3", "1-4", "2-1", "2-2", "2-3", "2-4")
 NOMES_FASES = {"1-1": "Portão da Cripta", "1-2": "Catacumbas",
-               "1-3": "Salão das Armaduras", "1-4": "Trono do Rei Esquecido"}
+               "1-3": "Salão das Armaduras", "1-4": "Trono do Rei Esquecido",
+               "2-1": "Cais Afogado", "2-2": "Canais Congelados",
+               "2-3": "Catedral Submersa", "2-4": "Coração do Abismo"}
 
 
 class Sessao:
